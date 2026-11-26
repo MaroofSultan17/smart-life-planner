@@ -1,89 +1,178 @@
 # Smart Life Planner
 
-A trip planner with personal money management planned for a later phase.
-Accounts and unsaved trip estimates are available. Calculate a PKR breakdown and itinerary from configured catalogue prices.
+A web app for planning trips inside Pakistan on a fixed budget. You enter a route, travellers,
+days and a budget. It prices the whole trip in PKR, tells you whether it fits, works out real
+alternatives when it does not, saves the plan and gives you a PDF of it.
 
-## Run
+## Problem
 
-Install Docker Desktop. Run these commands from this folder:
+People plan a trip from a total they have in mind, then find out late that rooms, food and
+transport for everyone cost more. A rough guess hides the reason. This app shows each cost line,
+the exact shortage, and which change (fewer people, fewer days, another place, a cheaper choice)
+brings the trip inside the budget.
+
+## Features and workflow
+
+1. **Sign up or log in.** Each person sees only their own trips and reports.
+2. **New trip.** Pick departure city, destination, tier, transport, stay, travellers, days and
+   budget. Nights are days minus one.
+3. **Estimate.** The server prices transport, rooms, food, activities and a whole-trip allowance,
+   adds a 10% emergency buffer and shows the total, cost per person, itinerary and a chart.
+4. **Verdict.** Within, exactly on, or over budget. Over budget shows the shortage and how much
+   of it is the emergency buffer.
+5. **Alternatives.** Up to three changed plans that fit, each priced by the same calculator.
+6. **Save trip.** Saving keeps the exact prices you saw. Later catalogue changes do not rewrite
+   it. Edit makes a new revision; Cancel keeps the saved one.
+7. **PDF.** Preview, then Download PDF. Each saved revision gets its own report, kept in Reports.
+
+Staff manage destinations and dated route prices in Admin. Personal monthly budgets, salary and
+expenses are the planned second phase and are not built yet.
+
+## How recommendations work
+
+`web/trips/optimizer.py` starts from the quote you asked for. If it is over budget it tries one
+fewer traveller at a time, then one fewer day at a time, and keeps the first count that fits.
+Rooms come in steps (two people per room, for example), so every count is priced, not guessed.
+It then prices every other destination with the same choices, and cheaper tiers, transport or
+stays for the same destination. Only plans whose full total, buffer included, fits the budget
+count. They are ranked: same kind of place first, then most travellers, most days, lowest total.
+If nothing fits it offers the cheapest one-person day trip from that city. Nothing is hardcoded;
+every option comes from the live catalogue.
+
+## Cost assumptions
+
+* Transport is per traveller for the return trip. Stay is per room per night; rooms are
+  travellers divided by room capacity, rounded up. Food is per traveller per day. Activities are
+  per traveller for the whole trip. Other is one allowance per trip.
+* Emergency buffer is 10% of the subtotal, rounded up to the next paisa.
+* A day trip (one day, zero nights) needs no room price.
+* Limits: 1 to 50 travellers, 1 to 30 days, budget up to PKR 10,000,000.
+* All money is stored and calculated as whole paisa (integers). No floats.
+* Prices are estimates entered by staff with a review date. They are not live fares or bookings.
+  `seed_catalogue` loads sample prices for trying the app.
+
+## Folder structure
+
+```text
+web/config      settings, routing, admin dashboard, shared API errors
+web/accounts    signup, login, settings, rate limits, staff controls
+web/trips       models, calculator, optimizer, services, pages, API, seed command
+web/reports     report model, PDF rendering, pages, API
+web/currency.py exact amount parsing and PKR display
+web/templates   Django templates
+assets          SCSS, JavaScript and fonts, built by Docker
+tests           pytest suite
+tools           check script and asset build
+```
+
+The assignment's suggested CLI layout (`main.py`, JSON files, `developer.json`) was replaced by
+this web app with PostgreSQL, with the instructor's agreement. The same responsibilities are
+here: calculation (`calculations.py`), feasibility and optimisation (`optimizer.py`), storage
+(Django models), validation (forms, serializers, calculator checks) and PDF (`reports/pdf.py`).
+
+## Python concepts, classes and collections
+
+* **Classes.** `TripRates` (frozen dataclass of prices), `Destination`, `DestinationRate`, `Trip`
+  and `Report` (Django models), `NumberedCanvas` (ReportLab canvas that writes "Page X of Y"),
+  and small exception classes such as `TripInputError`, `CostDataMissing`, `StaleTrip`.
+* **Pure functions** for rules: `calculate_trip_estimate`, `verdict`, `find_alternatives`,
+  `parse_amount`, `format_money`. Pages, API, chart and PDF all call these; none recalculate.
+* **Collections.** Lists of cost lines and itinerary days keep their order. Dicts carry a quote
+  and map family codes to labels. A dict keyed by `(rate, travellers, days)` tuples removes
+  duplicate alternatives. `sorted` with a tuple key gives a stable ranking.
+* **Exceptions** separate bad user input (shown on the form) from missing catalogue data
+  (shown as "cost data missing", never as zero).
+* **Transactions and revisions** stop two saves from overwriting each other.
+
+## Install and run
+
+Only Docker Desktop is needed. Nothing is installed on the host.
 
 ```sh
 docker compose build
 docker compose up -d db
 docker compose run --rm web python web/manage.py migrate
+docker compose run --rm web python web/manage.py seed_catalogue
+docker compose run --rm web python web/manage.py createsuperuser
 docker compose up -d web
 ```
 
-Open http://localhost:8000. Docker serves the app only on this Mac.
-After editing source or theme files, rebuild and recreate the web container.
+Open http://localhost:8000. After editing code or styles: `docker compose up -d --build web`.
+Stop with `docker compose stop`. The named volume keeps local data.
+
+## Tests
 
 ```sh
-docker compose up -d --build web
-docker compose run --rm web python tools/check.py
+docker compose run --rm web python tools/check.py      # lint, format, Django checks, schema, pytest
+docker compose run --rm web python -m pytest -q          # tests only
 ```
 
-Stop with docker compose stop. The named database volume keeps local data.
-Do not remove the volume unless you intend to erase that data.
+Result on 2026-11-26: **148 passed**.
 
-## How it works
+| File | What it checks |
+|---|---|
+| test_trip_calculations.py | Every cost line, rooms, emergency rounding, per person, zero-night trips, 50 travellers, invalid inputs, PKR 1 above/below/exact budget, recalculation after changing travellers/days/destination/budget, exact money parsing |
+| test_trip_estimates.py | API and page give the same numbers, bad inputs, unknown destination or city, empty or failing catalogue |
+| test_trip_saves_and_alternatives.py | Verdict, shortage, ranked alternatives, nothing-fits case, save, replay, edit, cancel, stale prices, privacy |
+| test_trip_reports.py | PDF reuse per revision, old reports kept, multi-page numbering, failed render saves nothing, privacy |
+| test_accounts.py, test_account_feedback.py | Signup, login, logout, rate limits, password change, access rules |
+| test_admin_and_meter.py, test_seed_catalogue.py, test_foundation.py | Admin, sample catalogue, settings safety, health |
 
-Django serves templates and feature APIs through DRF.
-PostgreSQL stores records. The same reviewed migrations apply to each environment.
-Bootstrap styles are compiled from assets/scss/_tokens.scss and local font files.
-Chart.js plots the server breakdown; Motion mini handles result feedback. Both are bundled locally.
-No Python or Node packages are installed on the Mac.
+Tests use pytest fixtures and `parametrize`, run against a throwaway test database and never
+touch real data. Monthly budget tests come with that phase.
 
-## Assumptions
+## PDF reports
 
-* The local database and credentials in Compose are for local development.
-* Neon will supply the deployed database. Use its pooled URL for requests and direct URL for migrations.
-* Emails are trimmed and lowercase, with a maximum of 254 characters.
-* Financial calculations use exact minor units and the vault's shared money contract.
+Open a saved trip, choose **Preview PDF** to check it, then **Download PDF**. The PDF holds the
+trip details, every cost line, total, per person, budget, verdict and itinerary, with a footer and
+page number on every page. Downloading the same revision again returns the same file.
+Saved reports are listed under Reports.
+
+Screenshots and sample output are not included yet.
 
 ## API
 
-Base URL: http://localhost:8000
+Session login and CSRF are required. Swagger with full request/response details is at
+`/api/docs/` for staff.
 
-| Method | Endpoint | Payload | Response |
-|---|---|---|---|
-| GET | /health/ | None | Application liveness JSON |
-| GET | /api/schema/ | Staff session | OpenAPI schema |
-| GET | /api/docs/ | Staff session | Swagger UI with local assets |
-| GET | /api/v1/destinations/ | Active session | Paginated destinations and route coverage |
-| POST | /api/v1/trip-estimates/ | Session, CSRF, TripEstimateRequestDto | Unsaved TripEstimateResponseDto |
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | /health/ | Liveness |
+| GET | /api/v1/destinations/ | Destinations and route coverage |
+| POST | /api/v1/trip-estimates/ | Unsaved estimate |
+| POST | /api/v1/trip-alternatives/ | Verdict and alternatives |
+| GET, POST | /api/v1/trips/ | List or save trips |
+| GET, PUT, PATCH | /api/v1/trips/{id}/ | Read or update a saved trip |
+| GET, POST | /api/v1/reports/ | List reports or create one for a trip |
+| GET | /api/v1/reports/{id}/download/ | Download a PDF |
 
-Create a local superuser interactively to configure the catalogue:
-`docker compose run --rm web python web/manage.py createsuperuser`
-In Admin, add Destination rates with a departure city, preferences, PKR amounts and review date.
-Destination names are seeded; prices are deliberately empty. Monetary admin inputs use ordinary PKR amounts.
-The API uses integer minor units: 5000000 means PKR 50,000.00. Swagger describes bounds and errors.
+Amounts in the API are whole paisa: 5000000 means PKR 50,000.00.
+
+## Production database (Neon)
+
+Production settings live in `.env.prod`, which git ignores. `.env.example` lists the names.
+Use Neon's pooled URL (host contains `-pooler`) for the app. For migrations use the direct URL
+(same URL without `-pooler`):
+
+```sh
+docker compose build web
+docker run --rm --env-file .env.prod -e DATABASE_URL="<direct Neon URL>" \
+  smart-life-planner-web python web/manage.py migrate
+```
+
+Production needs `DJANGO_DEBUG=0`, a private `DJANGO_SECRET_KEY`, the real host in
+`DJANGO_ALLOWED_HOSTS`, and HTTPS (HTTP redirects to HTTPS).
 
 ## Security
 
-Production requires a private secret, explicit hosts, HTTPS and a PostgreSQL URL.
-.env.example documents names only; it is not loaded automatically.
-Swagger/schema require a staff session. Cookies are secure when debug is off.
-New passwords use Django validators and an 8 to 128 character limit.
-Login allows five failed attempts per account or IP in 15 minutes. Signup allows five
-submissions per IP per hour. Counters are shared through PostgreSQL; 429 includes Retry-After.
-Only the direct peer IP is trusted. Review proxy identity before deployment; shared IPs share limits.
-Staff need explicit model permissions to manage ordinary users. Only superusers can change
-privileges or other users' passwords. Account deletion and private financial admin are unavailable.
-No live credentials, cloud resources or deployment are configured.
-
-## Project layout
-
-* web/config: settings, routing and shared API errors.
-* web/accounts: account forms, sessions and staff controls.
-* web/trips and web/currency.py: shared calculator, catalogue, DTOs, pages and exact money formatting.
-* web/templates: base page and shared markup.
-* assets and tools: frontend sources and Docker build/check commands.
-* tests: calculations, trip/API behavior, accounts and access checks.
+Login allows five failed attempts per account or IP in 15 minutes; signup five per IP per hour.
+Only the direct peer IP is trusted, so review this behind a proxy. Swagger needs a staff session.
+Staff need model permissions to manage users; only superusers change privileges.
 
 ## Limitations
 
-Estimates require configured route prices. No live fare lookup, saved trips, alternatives or PDFs yet.
-Nights are days minus one; estimates do not reserve money. Password reset and currency settings arrive later.
-The estimate API has an approximate 30 requests/minute user throttle, not a paid quota.
-The health route checks liveness, not database readiness.
-The runserver command is for local development. Production deployment remains a later reviewed step.
+* No password reset, account deletion or live fares.
+* The container runs Django's `runserver`; a production web server and host are not set up yet.
+* HSTS is off until the final HTTPS host is confirmed.
+* Health checks liveness only, not the database.
+* Monthly budget, salary and expense features are planned, not built.
