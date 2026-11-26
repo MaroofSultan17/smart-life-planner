@@ -1,10 +1,20 @@
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models.functions import Lower
+from django.urls import reverse
 from django.utils import timezone
 
-from trips.calculations import MAX_RATE_MINOR, MAX_TRAVELLERS, STAYS, TIERS, TRANSPORTS
+from trips.calculations import (
+    MAX_BUDGET_MINOR,
+    MAX_DAYS,
+    MAX_RATE_MINOR,
+    MAX_TRAVELLERS,
+    STAYS,
+    TIERS,
+    TRANSPORTS,
+)
 
 
 class Destination(models.Model):
@@ -119,3 +129,54 @@ class DestinationRate(models.Model):
             f"{self.get_tier_display()} / {self.get_transport_display()} / "
             f"{self.get_stay_display()}"
         )
+
+
+class Trip(models.Model):
+    """A user's saved, reviewed estimate. The snapshot keeps accepted prices unchanged."""
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="trips"
+    )
+    destination_rate = models.ForeignKey(
+        DestinationRate, on_delete=models.PROTECT, related_name="trips"
+    )
+    currency = models.CharField(max_length=3, default="PKR")
+    departure_city = models.CharField(max_length=100)
+    travellers = models.PositiveSmallIntegerField()
+    days = models.PositiveSmallIntegerField()
+    nights = models.PositiveSmallIntegerField()
+    budget_minor = models.PositiveBigIntegerField()
+    revision = models.PositiveIntegerField(default=1)
+    accepted_rate_revision = models.DateTimeField()
+    estimate_snapshot = models.JSONField()
+    create_token = models.UUIDField(editable=False)
+    last_save_token = models.UUIDField(editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    saved_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ("-saved_at", "-pk")
+        constraints = [
+            models.UniqueConstraint("owner", "create_token", name="trips_trip_create_replay"),
+            models.CheckConstraint(condition=models.Q(currency="PKR"), name="trips_trip_pkr"),
+            models.CheckConstraint(
+                condition=models.Q(travellers__gte=1, travellers__lte=MAX_TRAVELLERS),
+                name="trips_trip_travellers_range",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(days__gte=1, days__lte=MAX_DAYS), name="trips_trip_days_range"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(nights=models.F("days") - 1), name="trips_trip_nights_days"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(budget_minor__gte=1, budget_minor__lte=MAX_BUDGET_MINOR),
+                name="trips_trip_budget_range",
+            ),
+        ]
+
+    def get_absolute_url(self):
+        return reverse("trips:trip_detail", args=[self.pk])
+
+    def __str__(self):
+        return f"{self.estimate_snapshot['destination']['name']} from {self.departure_city}"

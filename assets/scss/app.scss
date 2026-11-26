@@ -148,3 +148,77 @@ h1 { font-size: clamp(1.75rem, 4vw, 2.25rem); font-weight: 700; }
   .account-submit [data-submit-arrow], .password-toggle { transition: none; }
   .account-submit:hover:not(:disabled) [data-submit-arrow] { transform: none; }
 }
+.verdict { display: inline-block; font-weight: 600; }
+.verdict-within { color: $success; }
+.verdict-over { color: $danger; }
+.funding-note { background: $app-warning-surface; color: $warning; border-radius: $border-radius; padding: $app-space * 4; margin-bottom: $app-space * 6; }
+.change-list { list-style: none; padding: 0; margin: 0; font-size: $font-size-base * 0.875; }
+.saved-trip-list { list-style: none; padding: 0; margin: 0; display: grid; gap: $app-space * 3; }
+.saved-trip-card { display: flex; flex-wrap: wrap; justify-content: space-between; gap: $app-space * 4; background: $app-surface; border: 1px solid $border-color; border-radius: $border-radius-lg; padding: $app-space * 5 $app-space * 6; color: inherit; text-decoration: none; transition: border-color $app-motion-short; }
+.saved-trip-card:hover { border-color: $primary; }
+.saved-trip-card > span { display: flex; flex-direction: column; }
+.saved-trip-name { font-weight: 600; font-size: $font-size-base * 1.125; color: $primary; }
+@media (prefers-reduced-motion: reduce) { .saved-trip-card { transition: none; } }
+
+// ---- Motion and interaction layer (2026-11-26). Durations come from tokens; all of it
+// switches off under prefers-reduced-motion at the end of this block.
+$app-ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+$app-motion-reveal: 420ms;
+$app-motion-stagger: 70ms;
+
+.site-header { position: sticky; top: 0; z-index: 1020; background: rgba($body-bg, 0.86); backdrop-filter: saturate(1.4) blur(10px); transition: box-shadow $app-motion-short ease, border-color $app-motion-short ease; }
+.site-header.is-scrolled { box-shadow: 0 6px 24px rgba($body-color, 0.08); }
+.main-nav a:not(.btn) { color: $body-color; text-decoration: none; padding: $app-space * 2 $app-space * 3; border-radius: 999px; transition: background-color $app-motion-short ease, color $app-motion-short ease; }
+.main-nav a:not(.btn):hover { background: rgba($primary, 0.08); color: $primary; }
+.main-nav a[aria-current="page"] { background: $primary; color: $white; }
+
+[data-reveal] { animation: reveal-up $app-motion-reveal $app-ease-out both; animation-delay: calc(var(--i, 0) * #{$app-motion-stagger}); }
+@keyframes reveal-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+.estimate-panel, .estimate-summary, .trip-form-panel { transition: box-shadow $app-motion-short ease, border-color $app-motion-short ease; }
+.estimate-panel:hover { box-shadow: 0 10px 30px rgba($body-color, 0.06); }
+
+.budget-meter { margin-top: $app-space * 4; max-width: 26rem; }
+.budget-meter-track { position: relative; height: 0.625rem; border-radius: 999px; background: rgba($primary, 0.12); overflow: hidden; }
+.budget-meter-fill { position: absolute; inset: 0; transform-origin: left center; transform: scaleX(var(--fill, 0)); border-radius: inherit; background: linear-gradient(90deg, $primary, lighten($primary, 12%)); }
+.budget-meter.is-over .budget-meter-fill { background: linear-gradient(90deg, $primary 0, $primary var(--marker-at, 100%), $danger var(--marker-at, 100%)); }
+.budget-meter-marker { position: absolute; top: -2px; bottom: -2px; left: var(--marker); width: 2px; background: $body-color; }
+.budget-meter-caption { font-size: $font-size-base * 0.875; color: $app-muted; margin: $app-space * 2 0 0; }
+
+.verdict { padding: $app-space $app-space * 3; border-radius: 999px; font-size: $font-size-base * 0.875; }
+.verdict-within { background: rgba($success, 0.1); }
+.verdict-over { background: rgba($danger, 0.1); }
+
+#trip-compare-table tbody tr { transition: background-color $app-motion-short ease; }
+#trip-compare-table tbody tr.is-linked > * { background: rgba($primary, 0.07); }
+.save-panel { border-left: $app-space solid $primary; }
+
+.trip-summary { font-weight: 600; color: $primary; }
+.trip-summary:empty { display: none; }
+.number-stepper { display: flex; align-items: stretch; gap: $app-space * 2; }
+.number-stepper .form-control { text-align: center; font-variant-numeric: tabular-nums; }
+.stepper-button { width: $app-control-height; flex: none; border-radius: $border-radius; border: 1px solid $app-control-border; background: $app-surface; color: $primary; font-size: 1.25rem; line-height: 1; transition: background-color $app-motion-short ease, transform $app-motion-short ease; }
+.stepper-button:hover:not(:disabled) { background: rgba($primary, 0.08); }
+.stepper-button:active:not(:disabled) { transform: scale(0.94); }
+.stepper-button:disabled { opacity: 0.45; }
+
+.trip-itinerary { position: relative; }
+.trip-itinerary li { position: relative; padding-inline-start: $app-space * 6; }
+.trip-itinerary li::before { content: ""; position: absolute; left: 0; top: $app-space * 7; width: 0.625rem; height: 0.625rem; border-radius: 50%; background: $primary; box-shadow: 0 0 0 4px rgba($primary, 0.15); }
+.trip-itinerary li::after { content: ""; position: absolute; left: calc(0.3125rem - 1px); top: $app-space * 11; bottom: -$app-space * 2; width: 2px; background: rgba($primary, 0.2); }
+.trip-itinerary li:last-child::after { display: none; }
+
+.saved-trip-card { align-items: center; flex-wrap: nowrap; transition: border-color $app-motion-short ease, transform $app-motion-short $app-ease-out, box-shadow $app-motion-short ease; }
+.saved-trip-card:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba($body-color, 0.08); }
+.saved-trip-avatar { flex: none; width: 2.75rem; height: 2.75rem; border-radius: $border-radius; display: grid; place-items: center; background: rgba($primary, 0.1); color: $primary; font-weight: 700; font-size: 1.25rem; }
+.saved-trip-main { flex: 1; min-width: 0; }
+.saved-trip-total { align-items: flex-end; text-align: end; gap: $app-space; }
+
+.btn { transition: transform $app-motion-short ease, background-color $app-motion-short ease, box-shadow $app-motion-short ease; }
+.btn:active:not(:disabled) { transform: scale(0.98); }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] { animation: none; }
+  .site-header, .main-nav a, .estimate-panel, .saved-trip-card, .stepper-button, .btn, #trip-compare-table tbody tr { transition: none; }
+  .saved-trip-card:hover, .stepper-button:active, .btn:active { transform: none; }
+}

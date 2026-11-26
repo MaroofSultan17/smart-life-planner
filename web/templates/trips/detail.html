@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load static trip_money %}
+{% block title %}{{ trip }} · Smart Life Planner{% endblock %}
+{% block content %}
+<div class="trip-workspace">
+  <header class="trip-page-heading">
+    <div><a class="back-link" href="{% url 'trips:trip_list' %}">← Your trips</a>
+      <p class="eyebrow mt-4">Saved trip · revision {{ trip.revision }}</p><h1>{{ trip }}</h1>
+      <p class="text-body-secondary">Saved {{ trip.saved_at|date:"Y-m-d H:i" }}. These are the prices you accepted; later catalogue changes do not rewrite them.</p>
+    </div>
+    <a class="btn btn-primary" href="{% url 'trips:trip_edit' trip.pk %}">Edit trip <span aria-hidden="true">→</span></a>
+  </header>
+  <section class="trip-estimate" data-trip-estimate aria-labelledby="estimate-heading">
+    {% include "trips/_estimate.html" with eyebrow="Accepted estimate" %}
+    {% include "trips/_itinerary.html" %}
+    {{ chart_data|json_script:"trip-chart-data" }}
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'build/trips.js' %}" defer></script>{% endblock %}

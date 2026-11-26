@@ -1,0 +1,4 @@
+    <section class="estimate-panel mt-4" aria-labelledby="itinerary-heading" data-reveal style="--i: 4"><h3 id="itinerary-heading">A simple itinerary</h3>
+      <p class="text-body-secondary">A planning outline, without exact travel times or booked activities.</p>
+      <ol class="trip-itinerary">{% for day in quote.itinerary %}<li{% if day.overnight %} class="has-overnight"{% endif %}><span class="itinerary-day">Day {{ day.day }}</span><div><h4>{{ day.title }}</h4><p>{% if day.overnight %}Overnight stay at the destination.{% else %}Return to your departure city; no further overnight stay.{% endif %}</p></div></li>{% endfor %}</ol>
+    </section>

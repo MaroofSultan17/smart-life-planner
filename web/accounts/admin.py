@@ -2,16 +2,41 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.models import Group
 from django.core.exceptions import PermissionDenied
+from unfold.admin import ModelAdmin
+from unfold.contrib.filters.admin import BooleanRadioFilter
+from unfold.decorators import display
+from unfold.forms import UserChangeForm
+from unfold.widgets import INPUT_CLASSES
 
 from accounts.forms import AccountAdminPasswordChangeForm, SignupForm
 from accounts.models import User
 
 
+def unfold_inputs(form):
+    for field in form.fields.values():
+        field.widget.attrs["class"] = " ".join(INPUT_CLASSES)
+
+
+class AdminSignupForm(SignupForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        unfold_inputs(self)
+
+
+class AdminPasswordForm(AccountAdminPasswordChangeForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        unfold_inputs(self)
+
+
 @admin.register(User)
-class AccountAdmin(UserAdmin):
-    add_form = SignupForm
-    change_password_form = AccountAdminPasswordChangeForm
-    list_display = ("email", "is_active", "is_staff")
+class AccountAdmin(UserAdmin, ModelAdmin):
+    form = UserChangeForm
+    add_form = AdminSignupForm
+    change_password_form = AdminPasswordForm
+    list_display = ("email", "role", "status", "last_login")
+    list_filter = (("is_active", BooleanRadioFilter), ("is_staff", BooleanRadioFilter))
+    list_filter_submit = True
     ordering = ("email",)
     search_fields = ("email",)
     actions = None
@@ -23,6 +48,17 @@ class AccountAdmin(UserAdmin):
         ),
     )
     add_fieldsets = ((None, {"fields": ("email", "password1", "password2")}),)
+
+    @display(
+        description="Role",
+        label={"Superuser": "danger", "Staff": "warning", "Planner": "info"},
+    )
+    def role(self, obj):
+        return "Superuser" if obj.is_superuser else "Staff" if obj.is_staff else "Planner"
+
+    @display(description="Status", label={"Active": "success", "Disabled": "danger"})
+    def status(self, obj):
+        return "Active" if obj.is_active else "Disabled"
 
     def get_queryset(self, request):
         users = super().get_queryset(request)

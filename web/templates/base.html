@@ -11,14 +11,14 @@
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
-  <header class="border-bottom">
+  <header class="site-header border-bottom" data-site-header>
     <div class="container py-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
       <a class="brand-link" href="{% url 'core:home' %}">
         {% include "includes/brand_mark.html" %}
         <span>Smart Life Planner</span>
       </a>
       {% if request.user.is_authenticated %}
-      <nav class="d-flex flex-wrap align-items-center gap-3" aria-label="Main navigation">
+      <nav class="main-nav d-flex flex-wrap align-items-center gap-2" aria-label="Main navigation">
         <a href="{% url 'trips:trip_list' %}"{% if request.resolver_match.namespace == 'trips' %} aria-current="page"{% endif %}>Trips</a>
         <a href="{% url 'accounts:settings' %}"{% if request.resolver_match.url_name == 'settings' or request.resolver_match.url_name == 'password_change' %} aria-current="page"{% endif %}>Settings</a>
         {% if request.user.is_staff %}<a href="{% url 'admin:index' %}">Admin</a>{% endif %}
@@ -30,7 +30,7 @@
     </div>
   </header>
   <main id="main-content" class="container py-5" tabindex="-1">
-    {% for message in messages %}<div class="alert alert-success" role="status">{{ message }}</div>{% endfor %}
+    {% for message in messages %}<div class="alert alert-{% if message.level_tag == "warning" %}warning{% else %}success{% endif %}" role="status">{{ message }}</div>{% endfor %}
     {% block content %}{% endblock %}
   </main>
   <script src="{% static 'build/bootstrap.bundle.min.js' %}" defer></script>

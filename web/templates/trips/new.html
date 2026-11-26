@@ -1,11 +1,12 @@
 {% extends "base.html" %}
 {% load static trip_money %}
-{% block title %}New trip · Smart Life Planner{% endblock %}
+{% block title %}{% if trip %}Edit trip{% else %}New trip{% endif %} · Smart Life Planner{% endblock %}
 {% block content %}
 <div class="trip-workspace">
   <header class="trip-page-heading">
-    <div><a class="back-link" href="{% url 'trips:trip_list' %}">← Your trips</a>
-      <p class="eyebrow mt-4">A clear starting point</p><h1>Plan your next trip</h1>
+    <div>{% if trip %}<a class="back-link" href="{% url 'trips:trip_detail' trip.pk %}">← Back to saved trip</a>
+      <p class="eyebrow mt-4">Editing a saved trip</p><h1>Edit {{ trip }}</h1>{% else %}<a class="back-link" href="{% url 'trips:trip_list' %}">← Your trips</a>
+      <p class="eyebrow mt-4">A clear starting point</p><h1>Plan your next trip</h1>{% endif %}
       <p class="text-body-secondary">Choose an available route. Get an itemized estimate and a simple day-by-day plan.</p>
     </div><span class="estimate-tag">PKR estimates</span>
   </header>
@@ -27,7 +28,7 @@
         <div class="trip-field-grid">
           {% for field in form %}<div>{% include "includes/form_field.html" %}</div>{% endfor %}
         </div>
-        <div class="trip-form-footer"><p class="text-body-secondary">Nothing is saved or deducted from your funds.</p>
+        <div class="trip-form-footer"><p class="trip-summary" data-trip-summary aria-live="polite"></p><p class="text-body-secondary">Calculating saves nothing and deducts nothing from your funds.</p>
           {% include "includes/submit_button.html" with submit_label="Calculate estimate" unavailable=catalogue_empty %}
         </div>
       </form>
@@ -35,43 +36,32 @@
     </section>
     {{ profiles|json_script:"trip-profiles" }}
   {% endif %}
+  {% if notice %}<div class="alert alert-warning mt-4" role="alert">{{ notice }}</div>{% endif %}
   {% if quote %}
   <section class="trip-estimate mt-5" data-trip-estimate aria-labelledby="estimate-heading">
-    <div class="estimate-summary">
-      <div><p class="eyebrow">Your unsaved estimate</p><h2 id="estimate-heading" tabindex="-1">{{ quote.destination.name }}</h2>
-        <p class="text-body-secondary">From {{ quote.departure_city }} · {{ quote.days }} day{{ quote.days|pluralize }} · {{ quote.nights }} night{{ quote.nights|pluralize }} · {{ quote.travellers }} traveller{{ quote.travellers|pluralize }}</p>
-        <p class="estimate-total">{{ quote.total_minor|money:quote.currency }}</p>
-        <p>{{ quote.per_person_minor|money:quote.currency }} per person <span class="text-body-secondary">(rounded up)</span></p>
-      </div>
-      <dl class="estimate-meta"><dt>Budget entered</dt><dd>{{ quote.budget_minor|money:quote.currency }}</dd>
-        <dt>Cost tier / transport / stay</dt><dd>{{ quote.tier|capfirst }} / {{ quote.transport|capfirst }} / {{ quote.stay|capfirst }}</dd>
-        <dt>Rates reviewed</dt><dd>{{ quote.as_of|date:"Y-m-d" }}</dd>
-        <dt>Rooms</dt><dd>{{ quote.rooms }}{% if not quote.nights %} — no overnight stay{% endif %}</dd>
-      </dl>
-    </div>
-    <div class="estimate-grid">
-      <section class="estimate-panel" aria-labelledby="breakdown-heading"><h3 id="breakdown-heading">Cost breakdown</h3>
-        <div class="table-responsive"><table id="trip-cost-table" class="table align-middle">
-          <caption>Estimated PKR costs, including a 10% emergency buffer. Exact amounts are shown below.</caption>
-          <thead><tr><th scope="col">Item</th><th scope="col">Quantity</th><th scope="col">Unit estimate</th><th scope="col" class="text-end">Amount</th></tr></thead>
-          <tbody>{% for line in quote.lines %}<tr><th scope="row">{{ line.label }}<span class="cost-unit">{{ line.unit }}</span></th><td>{{ line.quantity }}</td><td>{% if line.unit_amount_minor is not None %}{{ line.unit_amount_minor|money:quote.currency }}{% else %}Not required{% endif %}</td><td class="text-end money-value">{{ line.amount_minor|money:quote.currency }}</td></tr>{% endfor %}</tbody>
-          <tfoot><tr><th scope="row" colspan="3">Subtotal</th><td class="text-end money-value">{{ quote.subtotal_minor|money:quote.currency }}</td></tr>
-            <tr><th scope="row" colspan="3">Emergency buffer · 10%</th><td class="text-end money-value">{{ quote.emergency_minor|money:quote.currency }}</td></tr>
-            <tr class="fw-bold"><th scope="row" colspan="3">Estimated total</th><td class="text-end money-value">{{ quote.total_minor|money:quote.currency }}</td></tr></tfoot>
-        </table></div>
-        <p class="form-text">Per-person rounding is for display. It does not change the total or split a payment.</p>
-      </section>
-      <section class="estimate-panel" aria-labelledby="chart-heading"><h3 id="chart-heading">Where the estimate goes</h3>
-        <div class="trip-chart"><canvas id="trip-cost-chart" role="img" aria-label="Estimated cost by category in PKR" aria-describedby="trip-cost-table">Use the cost breakdown table for exact values.</canvas></div>
-        <p class="text-body-secondary small">The chart uses the same costs as the table, including the emergency buffer.</p>
-      </section>
-    </div>
-    <section class="estimate-panel mt-4" aria-labelledby="itinerary-heading"><h3 id="itinerary-heading">A simple itinerary</h3>
-      <p class="text-body-secondary">A planning outline, without exact travel times or booked activities.</p>
-      <ol class="trip-itinerary">{% for day in quote.itinerary %}<li><span class="itinerary-day">Day {{ day.day }}</span><div><h4>{{ day.title }}</h4><p>{% if day.overnight %}Overnight stay at the destination.{% else %}Return to your departure city; no further overnight stay.{% endif %}</p></div></li>{% endfor %}</ol>
+    {% include "trips/_estimate.html" with eyebrow="Your unsaved estimate" %}
+    <section class="estimate-panel save-panel mt-4" aria-labelledby="save-heading" data-reveal style="--i: 2">
+      <h3 id="save-heading">{% if trip %}Save these changes?{% else %}Keep this plan?{% endif %}</h3>
+      <p class="text-body-secondary">Saving keeps these exact prices with your trip. Later catalogue changes will not rewrite it. Nothing is booked or deducted.</p>
+      <form method="post" action="{% if trip %}{% url 'trips:trip_update' trip.pk %}{% else %}{% url 'trips:trip_create' %}{% endif %}" data-save-form data-pending-label="Saving trip…">
+        {% csrf_token %}<p class="text-danger" role="alert" data-client-errors></p>
+        {% for field in form %}<input type="hidden" name="{{ field.html_name }}" value="{{ field.value|default_if_none:'' }}">{% endfor %}
+        <input type="hidden" name="reviewed_revision" value="{{ quote.catalogue_revision }}">
+        <input type="hidden" name="reviewed_total_minor" value="{{ quote.total_minor }}">
+        <input type="hidden" name="save_token" value="{{ save_token }}">
+        {% if trip %}<input type="hidden" name="trip_revision" value="{{ trip.revision }}">{% endif %}
+        <div class="d-flex flex-wrap gap-3 align-items-center">
+          {% include "includes/submit_button.html" with submit_label=trip|yesno:"Save changes,Save trip" %}
+          {% if trip %}<a class="btn btn-outline-secondary" href="{% url 'trips:trip_detail' trip.pk %}">Cancel</a>{% endif %}
+        </div>
+      </form>
+      {% include "includes/loader.html" with idle=True %}
     </section>
-    <p class="form-text mt-3">This preview has not been saved. Changing or leaving this page does not create a trip.</p>
+    {% include "trips/_alternatives.html" %}
+    {% include "trips/_itinerary.html" %}
+    <p class="form-text mt-3">This preview has not been saved{% if trip %}; your saved trip is unchanged{% endif %}. Changing or leaving this page does not create a trip.</p>
     {{ chart_data|json_script:"trip-chart-data" }}
+    {{ compare_data|json_script:"trip-compare-data" }}
   </section>
   {% endif %}
 </div>

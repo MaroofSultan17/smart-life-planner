@@ -1,4 +1,4 @@
-const forms = document.querySelectorAll("[data-account-form], [data-trip-form]");
+const forms = document.querySelectorAll("[data-account-form], [data-trip-form], [data-save-form]");
 
 function inputMessage(input) {
   if (input.validity.valueMissing) {
@@ -115,3 +115,10 @@ window.addEventListener("pageshow", () => {
 });
 
 document.querySelector("[data-error-summary]")?.focus();
+
+const siteHeader = document.querySelector("[data-site-header]");
+if (siteHeader) {
+  const markScrolled = () => siteHeader.classList.toggle("is-scrolled", window.scrollY > 8);
+  window.addEventListener("scroll", markScrolled, {passive: true});
+  markScrolled();
+}

@@ -3,6 +3,7 @@ from pathlib import Path
 
 import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
+from django.urls import reverse_lazy
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 
@@ -30,6 +31,8 @@ database["DISABLE_SERVER_SIDE_CURSORS"] = True
 DATABASES = {"default": database}
 
 INSTALLED_APPS = [
+    "unfold",
+    "unfold.contrib.filters",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -96,7 +99,7 @@ REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "config.api_errors.exception_handler",
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 25,
-    "DEFAULT_THROTTLE_RATES": {"trip_estimates": "30/min"},
+    "DEFAULT_THROTTLE_RATES": {"trip_estimates": "30/min", "trip_saves": "30/min"},
 }
 SPECTACULAR_SETTINGS = {
     "TITLE": "Smart Life Planner API",
@@ -113,3 +116,87 @@ CSRF_COOKIE_SECURE = not DEBUG
 SECURE_SSL_REDIRECT = not DEBUG
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
+
+UNFOLD = {
+    "SITE_TITLE": "Smart Life Planner admin",
+    "SITE_HEADER": "Smart Life Planner",
+    "SITE_SUBHEADER": "Trip catalogue and accounts",
+    "SITE_SYMBOL": "travel_explore",
+    "SITE_URL": "/trips/",
+    "SHOW_HISTORY": True,
+    "SHOW_VIEW_ON_SITE": False,
+    "DASHBOARD_CALLBACK": "config.admin_dashboard.dashboard_callback",
+    # Brand green from assets/scss/_tokens.scss ($primary #1f5a47), as an oklch scale.
+    "COLORS": {
+        "primary": {
+            "50": "oklch(97% .02 165)",
+            "100": "oklch(93% .04 165)",
+            "200": "oklch(86% .07 165)",
+            "300": "oklch(76% .09 165)",
+            "400": "oklch(63% .1 165)",
+            "500": "oklch(52% .09 165)",
+            "600": "oklch(44% .075 165)",
+            "700": "oklch(41% .068 165)",
+            "800": "oklch(34% .055 165)",
+            "900": "oklch(28% .045 165)",
+            "950": "oklch(20% .035 165)",
+        },
+    },
+    "SIDEBAR": {
+        "show_search": True,
+        "show_all_applications": False,
+        "navigation": [
+            {
+                "title": "Overview",
+                "items": [
+                    {
+                        "title": "Dashboard",
+                        "icon": "dashboard",
+                        "link": reverse_lazy("admin:index"),
+                    },
+                    {"title": "Open the planner", "icon": "open_in_new", "link": "/trips/"},
+                ],
+            },
+            {
+                "title": "Trip catalogue",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "Destinations",
+                        "icon": "landscape",
+                        "link": reverse_lazy("admin:trips_destination_changelist"),
+                        "permission": lambda request: request.user.has_perm(
+                            "trips.view_destination"
+                        ),
+                    },
+                    {
+                        "title": "Route prices",
+                        "icon": "payments",
+                        "link": reverse_lazy("admin:trips_destinationrate_changelist"),
+                        "permission": lambda request: request.user.has_perm(
+                            "trips.view_destinationrate"
+                        ),
+                    },
+                ],
+            },
+            {
+                "title": "People",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "Users",
+                        "icon": "group",
+                        "link": reverse_lazy("admin:accounts_user_changelist"),
+                        "permission": lambda request: request.user.has_perm("accounts.view_user"),
+                    },
+                    {
+                        "title": "API docs",
+                        "icon": "api",
+                        "link": "/api/docs/",
+                        "permission": lambda request: request.user.is_staff,
+                    },
+                ],
+            },
+        ],
+    },
+}

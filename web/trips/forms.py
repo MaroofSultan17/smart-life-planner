@@ -40,14 +40,14 @@ class TripEstimateForm(forms.Form):
         ]
         if profiles:
             first = profiles[0]
-            if first["room_capacity"] is None:
+            if first["room_capacity"] is None and "days" not in self.initial:
                 self.initial["days"] = 1
-            self.initial.update(
-                {
-                    "destination": first["destination_id"],
-                    **{key: first[key] for key in ("departure_city", "tier", "transport", "stay")},
-                }
-            )
+            defaults = {
+                "destination": first["destination_id"],
+                **{key: first[key] for key in ("departure_city", "tier", "transport", "stay")},
+            }
+            for key, value in defaults.items():
+                self.initial.setdefault(key, value)
         for field in self.fields.values():
             field.widget.attrs["class"] = (
                 "form-select" if isinstance(field.widget, forms.Select) else "form-control"
@@ -62,3 +62,18 @@ class TripEstimateForm(forms.Form):
             raise forms.ValidationError("Enter a budget from PKR 0.01 to PKR 10,000,000.00.")
 
         return amount_minor
+
+
+class TripSaveForm(forms.Form):
+    """What the user reviewed. Only used to detect changes; prices are always recalculated."""
+
+    reviewed_revision = forms.CharField(max_length=40)
+    reviewed_total_minor = forms.IntegerField(min_value=0)
+    save_token = forms.UUIDField()
+    trip_revision = forms.IntegerField(min_value=1, required=False)
+
+
+def budget_text(amount_minor):
+    whole, fraction = divmod(amount_minor, 100)
+
+    return f"{whole}.{fraction:02d}"

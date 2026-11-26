@@ -1,0 +1,47 @@
+{% extends "admin/base.html" %}
+{% load i18n unfold %}
+{% block title %}Dashboard | {{ site_title }}{% endblock %}
+{% block branding %}{% include "unfold/helpers/site_branding.html" %}{% endblock %}
+{% block content %}
+<div class="flex flex-col gap-8">
+  <div class="flex flex-col gap-1">
+    {% component "unfold/components/title.html" %}Welcome back{% endcomponent %}
+    {% component "unfold/components/text.html" %}Keep the trip catalogue up to date. Planners only see routes that have active, dated prices. Prices are estimates, not supplier quotes.{% endcomponent %}
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+    {% for card in cards %}
+      {% component "unfold/components/card.html" with href=card.href icon=card.icon %}
+        {% component "unfold/components/text.html" %}{{ card.title }}{% endcomponent %}
+        {% component "unfold/components/title.html" %}{{ card.value }}{% endcomponent %}
+        {% component "unfold/components/text.html" with class="text-font-subtle-light dark:text-font-subtle-dark" %}{{ card.note }}{% endcomponent %}
+      {% endcomponent %}
+    {% endfor %}
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-2">
+      {% component "unfold/components/card.html" with title="Route prices per destination" description="Active prices across every departure city, tier, transport and stay." %}
+        {% component "unfold/components/chart/bar.html" with data=coverage_chart height=280 %}{% endcomponent %}
+      {% endcomponent %}
+    </div>
+    {% component "unfold/components/card.html" with title="Needs attention" description="Fix these so planners get estimates." %}
+      {% if needs_prices or needs_review %}
+        <ul class="flex flex-col gap-3">
+          {% for destination in needs_prices %}
+            <li class="flex flex-row items-center gap-2"><span class="material-symbols-outlined text-red-600">error</span><span><strong>{{ destination.name }}</strong> has no active prices yet.</span></li>
+          {% endfor %}
+          {% for destination in needs_review %}
+            <li class="flex flex-row items-center gap-2"><span class="material-symbols-outlined text-primary-600">update</span><span><strong>{{ destination.name }}</strong>: {{ destination.stale }} price{{ destination.stale|pluralize }} older than 90 days.</span></li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        {% component "unfold/components/text.html" %}All active destinations have current prices.{% endcomponent %}
+      {% endif %}
+      {% if can_add_rate %}
+        <div class="mt-6">{% component "unfold/components/button.html" with href=add_rate_url %}Add a route price{% endcomponent %}</div>
+      {% endif %}
+    {% endcomponent %}
+  </div>
+</div>
+{% endblock %}

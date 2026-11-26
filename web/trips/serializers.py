@@ -10,7 +10,8 @@ from trips.calculations import (
     TIERS,
     TRANSPORTS,
 )
-from trips.models import Destination
+from trips.models import Destination, Trip
+from trips.optimizer import verdict
 
 
 class StrictIntegerField(serializers.IntegerField):
@@ -114,3 +115,80 @@ class TripEstimateResponseDto(serializers.Serializer):
     total_minor = serializers.IntegerField(min_value=0, max_value=MAX_TOTAL_MINOR)
     per_person_minor = serializers.IntegerField(min_value=0, max_value=MAX_TOTAL_MINOR)
     itinerary = ItineraryDayDto(many=True)
+
+
+class TripAlternativeDto(serializers.Serializer):
+    family = serializers.ChoiceField(
+        choices=("fewer_travellers", "shorter_trip", "other_destination", "cheaper_choice")
+    )
+    family_label = serializers.CharField()
+    changes = serializers.ListField(child=serializers.CharField())
+    remaining_minor = serializers.IntegerField(min_value=0, max_value=MAX_BUDGET_MINOR)
+    quote = TripEstimateResponseDto()
+
+
+class FundingSuggestionDto(serializers.Serializer):
+    minimum_budget_minor = serializers.IntegerField(min_value=1, max_value=MAX_TOTAL_MINOR)
+    extra_minor = serializers.IntegerField(min_value=1, max_value=MAX_TOTAL_MINOR)
+
+
+class TripAlternativesResponseDto(serializers.Serializer):
+    estimate = TripEstimateResponseDto()
+    verdict = serializers.ChoiceField(choices=("within", "exact", "over"))
+    difference_minor = serializers.IntegerField(min_value=0, max_value=MAX_TOTAL_MINOR)
+    emergency_pushes_over = serializers.BooleanField()
+    alternatives = TripAlternativeDto(many=True, help_text="At most three, best match first.")
+    funding = FundingSuggestionDto(
+        allow_null=True,
+        help_text="Only when over budget. Changes the budget; not a fitting option.",
+    )
+    cheapest = TripEstimateResponseDto(
+        allow_null=True,
+        help_text="Cheapest among available estimates (1 traveller, 1 day) when nothing fits.",
+    )
+
+
+class TripSaveRequestDto(TripEstimateRequestDto):
+    reviewed_revision = serializers.DateTimeField(
+        help_text="catalogue_revision from the estimate the user reviewed."
+    )
+    reviewed_total_minor = StrictIntegerField(
+        min_value=0, max_value=MAX_TOTAL_MINOR, help_text="total_minor the user reviewed."
+    )
+    save_token = serializers.UUIDField(
+        help_text="New UUID per reviewed save. Repeating it returns the same save."
+    )
+
+
+class TripUpdateRequestDto(TripSaveRequestDto):
+    revision = StrictIntegerField(min_value=1, help_text="The trip revision being edited.")
+
+
+class TripPatchRequestDto(serializers.Serializer):
+    """PATCH may omit trip inputs; omitted inputs keep their saved values."""
+
+    destination_id = StrictIntegerField(min_value=1, required=False)
+    departure_city = serializers.CharField(max_length=100, required=False)
+    tier = serializers.ChoiceField(choices=TIERS, required=False)
+    transport = serializers.ChoiceField(choices=TRANSPORTS, required=False)
+    stay = serializers.ChoiceField(choices=STAYS, required=False)
+    travellers = StrictIntegerField(min_value=1, max_value=MAX_TRAVELLERS, required=False)
+    days = StrictIntegerField(min_value=1, max_value=MAX_DAYS, required=False)
+    budget_minor = StrictIntegerField(min_value=1, max_value=MAX_BUDGET_MINOR, required=False)
+    reviewed_revision = serializers.DateTimeField()
+    reviewed_total_minor = StrictIntegerField(min_value=0, max_value=MAX_TOTAL_MINOR)
+    save_token = serializers.UUIDField()
+    revision = StrictIntegerField(min_value=1)
+
+
+class TripResponseDto(serializers.ModelSerializer):
+    verdict = serializers.SerializerMethodField()
+    estimate = TripEstimateResponseDto(source="estimate_snapshot")
+
+    class Meta:
+        model = Trip
+        fields = ("id", "revision", "created_at", "saved_at", "verdict", "estimate")
+
+    @extend_schema_field(serializers.ChoiceField(choices=("within", "exact", "over")))
+    def get_verdict(self, obj):
+        return verdict(obj.estimate_snapshot["total_minor"], obj.budget_minor)
