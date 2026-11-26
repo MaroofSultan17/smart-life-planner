@@ -2,79 +2,182 @@ import json
 from datetime import timedelta
 
 from accounts.models import User
-from django.db.models import Count, Q
+from currency import format_money
+from django.contrib.admin.models import LogEntry
 from django.urls import reverse
 from django.utils import timezone
+from trips.calculations import MAX_BUDGET_MINOR, CostDataMissing
 from trips.models import Destination, DestinationRate
+from trips.services import quote_from_rate
 
 STALE_AFTER_DAYS = 90
+SAMPLE_TRAVELLERS = 2
+SAMPLE_DAYS = 3
+
+
+def _typical_estimates(rates):
+    """Cheapest 2-traveller, 3-day estimate per destination, priced by the real calculator."""
+    cheapest = {}
+    for rate in rates:
+        try:
+            quote = quote_from_rate(
+                rate, travellers=SAMPLE_TRAVELLERS, days=SAMPLE_DAYS, budget_minor=MAX_BUDGET_MINOR
+            )
+        except CostDataMissing:
+            continue
+        name = rate.destination.name
+        if name not in cheapest or quote["total_minor"] < cheapest[name]:
+            cheapest[name] = quote["total_minor"]
+
+    return sorted(cheapest.items(), key=lambda item: item[1])
 
 
 def dashboard_callback(request, context):
-    """Admin home: catalogue health at a glance. No private trip or money data is shown."""
+    """Admin home: catalogue health at a glance. No saved-trip or money records are shown."""
     today = timezone.localdate()
     stale_before = today - timedelta(days=STALE_AFTER_DAYS)
-    rates = DestinationRate.objects.filter(active=True, destination__active=True)
-    destinations = list(
-        Destination.objects.filter(active=True)
-        .annotate(
-            priced=Count("rates", filter=Q(rates__active=True)),
-            stale=Count("rates", filter=Q(rates__active=True, rates__as_of__lt=stale_before)),
+    rates_url = reverse("admin:trips_destinationrate_changelist")
+    rates = list(
+        DestinationRate.objects.filter(active=True, destination__active=True).select_related(
+            "destination"
         )
-        .order_by("name")
     )
-    can_see_users = request.user.has_perm("accounts.view_user")
-    cards = [
+    destinations = list(Destination.objects.order_by("name"))
+    active = [destination for destination in destinations if destination.active]
+    cities = sorted({rate.departure_city for rate in rates})
+    counts = {}
+    for rate in rates:
+        key = (rate.destination_id, rate.departure_city)
+        counts[key] = counts.get(key, 0) + 1
+    peak = max(counts.values(), default=1)
+    coverage = [
         {
-            "title": "Active destinations",
-            "value": len(destinations),
-            "note": "Shown to planners when priced",
+            "name": destination.name,
+            "kind": destination.destination_type,
+            "cells": [
+                {
+                    "city": city,
+                    "count": counts.get((destination.pk, city), 0),
+                    "level": round(counts.get((destination.pk, city), 0) / peak, 2),
+                    "href": f"{rates_url}?destination__id__exact={destination.pk}&q={city}",
+                }
+                for city in cities
+            ],
+        }
+        for destination in active
+    ]
+    stale = [rate for rate in rates if rate.as_of < stale_before]
+    unpriced = [d.name for d in active if not any(r.destination_id == d.pk for r in rates)]
+    typical = _typical_estimates(rates)
+
+    tiles = [
+        {
+            "label": "Destinations live",
+            "value": len(active),
+            "note": f"{len(destinations) - len(active)} hidden",
             "icon": "landscape",
             "href": reverse("admin:trips_destination_changelist"),
         },
         {
-            "title": "Active route prices",
-            "value": rates.count(),
-            "note": f"From {rates.values('departure_city').distinct().count()} departure cities",
-            "icon": "payments",
-            "href": reverse("admin:trips_destinationrate_changelist"),
+            "label": "Route prices",
+            "value": len(rates),
+            "note": f"From {len(cities)} departure cit{'y' if len(cities) == 1 else 'ies'}",
+            "icon": "route",
+            "href": rates_url,
         },
         {
-            "title": f"Prices older than {STALE_AFTER_DAYS} days",
-            "value": rates.filter(as_of__lt=stale_before).count(),
-            "note": "Review and update the as-of date",
-            "icon": "update",
-            "href": reverse("admin:trips_destinationrate_changelist") + "?stale=1",
+            "label": f"Older than {STALE_AFTER_DAYS} days",
+            "value": len(stale),
+            "note": "Need a fresh review date" if stale else "All recently reviewed",
+            "icon": "schedule",
+            "href": f"{rates_url}?stale=1",
+            "warn": bool(stale),
         },
     ]
-    if can_see_users:
-        cards.append(
+    if request.user.has_perm("accounts.view_user"):
+        tiles.append(
             {
-                "title": "Planner accounts",
+                "label": "Planner accounts",
                 "value": User.objects.filter(is_staff=False).count(),
                 "note": f"{User.objects.filter(is_staff=True).count()} staff",
                 "icon": "group",
                 "href": reverse("admin:accounts_user_changelist"),
             }
         )
+    checks = [
+        {
+            "ok": not unpriced,
+            "title": "Every live destination has prices",
+            "detail": ", ".join(unpriced) + " missing"
+            if unpriced
+            else "Planners can quote all of them",
+        },
+        {
+            "ok": not stale,
+            "title": "Prices reviewed in the last 90 days",
+            "detail": f"{len(stale)} to review" if stale else f"Checked against {today:%d %b %Y}",
+        },
+        {
+            "ok": len(cities) > 1,
+            "title": "More than one departure city",
+            "detail": ", ".join(cities) or "No departure cities yet",
+        },
+    ]
+    recent = LogEntry.objects.select_related("user", "content_type").order_by("-action_time")
+    if not request.user.is_superuser:
+        recent = recent.filter(user=request.user)
     chart = {
-        "labels": [destination.name for destination in destinations],
+        "labels": [name for name, _ in typical],
         "datasets": [
             {
-                "label": "Active route prices",
-                "data": [destination.priced for destination in destinations],
-                "backgroundColor": "var(--color-primary-600)",  # admin theme green
+                "label": "PKR",
+                "data": [total // 100 for _, total in typical],
+                "backgroundColor": "var(--color-primary-600)",
+                "borderRadius": 6,
+                "barThickness": 16,
             }
         ],
     }
+    chart_options = {
+        "indexAxis": "y",
+        "responsive": True,
+        "maintainAspectRatio": False,
+        "animation": {"duration": 700, "easing": "easeOutQuart"},
+        "plugins": {"legend": {"display": False}},
+        "scales": {
+            "x": {
+                "beginAtZero": True,
+                "grid": {"color": "rgba(127,127,127,0.15)"},
+                "border": {"display": False},
+                "title": {"display": True, "text": "PKR, cheapest available option"},
+            },
+            "y": {"grid": {"display": False}, "border": {"display": False}},
+        },
+    }
+    actions = (
+        ("Add route price", "admin:trips_destinationrate_add", "add", "trips.add_destinationrate"),
+        ("Add destination", "admin:trips_destination_add", "add_location", "trips.add_destination"),
+    )
     context.update(
         {
-            "cards": cards,
-            "coverage_chart": json.dumps(chart),
-            "needs_prices": [d for d in destinations if not d.priced],
-            "needs_review": [d for d in destinations if d.stale],
-            "add_rate_url": reverse("admin:trips_destinationrate_add"),
-            "can_add_rate": request.user.has_perm("trips.add_destinationrate"),
+            "title": "Dashboard",
+            "today": today,
+            "tiles": tiles,
+            "checks": checks,
+            "cities": cities,
+            "coverage": coverage,
+            "typical": [(name, format_money(total)) for name, total in typical],
+            "typical_chart": json.dumps(chart),
+            "typical_options": json.dumps(chart_options),
+            "typical_height": 40 + 34 * len(typical),
+            "sample": f"{SAMPLE_TRAVELLERS} travellers, {SAMPLE_DAYS} days",
+            "recent": list(recent[:6]),
+            "actions": [
+                (label, reverse(name), icon)
+                for label, name, icon, perm in actions
+                if request.user.has_perm(perm)
+            ]
+            + [("Open planner", "/trips/new/", "open_in_new")],
         }
     )
 

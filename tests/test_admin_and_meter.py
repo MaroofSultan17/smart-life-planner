@@ -25,8 +25,10 @@ def test_admin_dashboard_and_catalogue_pages_render(client, db):
     dashboard = client.get(reverse("admin:index"))
     page = dashboard.content.decode()
     assert dashboard.status_code == 200
-    assert "Route prices per destination" in page and "Murree" in page
-    assert "older than 90 days" in page
+    assert "Where planners can go" in page and "From Karachi" in page
+    assert "Cheapest trip per destination" in page and "PKR " in page
+    assert "to review" in page  # Murree prices are older than 90 days
+    assert "build/admin.css?v=" in page
 
     stale = client.get(reverse("admin:trips_destinationrate_changelist"), {"stale": "1"})
     assert stale.status_code == 200

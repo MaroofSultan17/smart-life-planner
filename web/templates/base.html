@@ -7,7 +7,7 @@
   <title>{% block title %}Smart Life Planner{% endblock %}</title>
   <link rel="icon" type="image/svg+xml" href="{% static 'build/mark.svg' %}">
   <link rel="preload" href="{% static 'build/source-sans-3-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="{% static 'build/app.css' %}">
+  <link rel="stylesheet" href="{% static 'build/app.css' %}?v={{ asset_version }}">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -34,7 +34,7 @@
     {% block content %}{% endblock %}
   </main>
   <script src="{% static 'build/bootstrap.bundle.min.js' %}" defer></script>
-  <script src="{% static 'build/app.js' %}" defer></script>
+  <script src="{% static 'build/app.js' %}?v={{ asset_version }}" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

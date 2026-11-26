@@ -67,6 +67,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "config.assets.asset_context",
             ],
         },
     }
@@ -126,6 +127,7 @@ UNFOLD = {
     "SHOW_HISTORY": True,
     "SHOW_VIEW_ON_SITE": False,
     "DASHBOARD_CALLBACK": "config.admin_dashboard.dashboard_callback",
+    "STYLES": ["config.assets.admin_styles"],
     # Brand green from assets/scss/_tokens.scss ($primary #1f5a47), as an oklch scale.
     "COLORS": {
         "primary": {
