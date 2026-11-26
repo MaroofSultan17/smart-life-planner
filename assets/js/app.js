@@ -33,6 +33,8 @@ for (const button of document.querySelectorAll("[data-password-toggle]")) {
 }
 
 for (const form of forms) {
+  const submit = form.querySelector("button[type=submit]");
+  submit.dataset.originalLabel = submit.querySelector("[data-submit-label]").textContent;
   const inputs = [...form.querySelectorAll("input:not([type=hidden])")];
   const validators = inputs.map(input => {
     const error = document.getElementById(input.id + "_error");
@@ -74,7 +76,10 @@ for (const form of forms) {
     }
     form.querySelector("[data-client-errors]").textContent = "";
     form.setAttribute("aria-busy", "true");
-    form.querySelector("button[type=submit]").disabled = true;
+    submit.disabled = true;
+    submit.querySelector("[data-submit-label]").textContent = form.dataset.pendingLabel;
+    submit.querySelector("[data-button-loader]").hidden = false;
+    submit.querySelector("[data-submit-arrow]").hidden = true;
     const status = form.nextElementSibling;
     status.querySelector("[data-submit-indicator]").hidden = false;
     status.querySelector("[data-submit-message]").textContent = form.dataset.pendingLabel;
@@ -89,7 +94,11 @@ window.addEventListener("pageshow", () => {
   }
   for (const form of forms) {
     form.removeAttribute("aria-busy");
-    form.querySelector("button[type=submit]").disabled = false;
+    const submit = form.querySelector("button[type=submit]");
+    submit.disabled = false;
+    submit.querySelector("[data-submit-label]").textContent = submit.dataset.originalLabel;
+    submit.querySelector("[data-button-loader]").hidden = true;
+    submit.querySelector("[data-submit-arrow]").hidden = false;
     form.nextElementSibling.querySelector("[data-submit-indicator]").hidden = true;
     form.nextElementSibling.querySelector("[data-submit-message]").textContent = "";
   }

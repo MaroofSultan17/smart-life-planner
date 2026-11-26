@@ -35,7 +35,13 @@
   </div>
   {% endfor %}
   <div class="d-flex flex-wrap align-items-center gap-3">
-    <button class="btn btn-primary account-submit" type="submit">{{ submit_label }} <span aria-hidden="true">→</span></button>
+    <button class="btn btn-primary account-submit" type="submit">
+      <span class="submit-content">
+        <span class="submit-loader" hidden aria-hidden="true" data-button-loader>{% include "includes/brand_mark.html" %}</span>
+        <span data-submit-label>{{ submit_label }}</span>
+      </span>
+      <span aria-hidden="true" data-submit-arrow>→</span>
+    </button>
     {% if cancel_url %}<a href="{{ cancel_url }}">Cancel</a>{% endif %}
   </div>
 </form>
