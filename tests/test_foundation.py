@@ -7,9 +7,8 @@ from rest_framework.exceptions import MethodNotAllowed, ParseError, Throttled, V
 
 
 def test_page_and_liveness(client):
-    response = client.get(reverse("home"))
-    assert response.status_code == 200
-    assert b"Smart Life Planner" in response.content
+    response = client.get(reverse("core:home"))
+    assert response.url == reverse("accounts:login")
     assert client.get(reverse("health")).json() == {"status": "ok"}
 
 

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node tools/build-assets.mjs",
-    "check": "node --check tools/build-assets.mjs && npm run build"
+    "check": "node --check tools/build-assets.mjs && node --check assets/js/app.js && npm run build"
   },
   "dependencies": {
     "bootstrap": "5.3.9",

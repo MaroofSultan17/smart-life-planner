@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Trips · Smart Life Planner{% endblock %}
+{% block content %}
+<section aria-labelledby="page-title">
+  <p class="eyebrow">Your travel plans</p>
+  <h1 id="page-title">Trips</h1>
+  <div class="trip-empty-state mt-4">
+    <span class="empty-state-mark" aria-hidden="true">{% include "includes/brand_mark.html" %}</span>
+    <h2 class="h5">No saved trips yet</h2>
+    <p class="text-body-secondary">Trip estimates and saving are coming next.</p>
+    <a href="{% url 'accounts:settings' %}">View your account settings <span aria-hidden="true">→</span></a>
+  </div>
+</section>
+{% endblock %}

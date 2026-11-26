@@ -1,0 +1,87 @@
+from django import forms
+from django.contrib.auth.forms import (
+    AdminPasswordChangeForm,
+    AuthenticationForm,
+    PasswordChangeForm,
+    UserCreationForm,
+)
+from django.contrib.auth.password_validation import (
+    MinimumLengthValidator,
+    get_default_password_validators,
+)
+from django.core.validators import MaxLengthValidator
+
+from accounts.models import User
+
+
+def configure_fields(form):
+    minimum_length = next(
+        (
+            validator.min_length
+            for validator in get_default_password_validators()
+            if isinstance(validator, MinimumLengthValidator)
+        ),
+        None,
+    )
+    for name, field in form.fields.items():
+        field.widget.attrs.pop("autofocus", None)
+        field.widget.attrs["class"] = "form-control"
+        if isinstance(field.widget, forms.EmailInput):
+            field.widget.attrs.update({"spellcheck": "false", "autocapitalize": "none"})
+        if isinstance(field.widget, forms.PasswordInput):
+            field.validators.append(MaxLengthValidator(128))
+            field.widget.attrs["maxlength"] = 128
+            if field.widget.attrs.get("autocomplete") == "new-password" and minimum_length:
+                field.widget.attrs["minlength"] = minimum_length
+            if name in {"password2", "new_password2"}:
+                field.widget.attrs["data-password-match"] = form[name[:-1] + "1"].auto_id
+
+
+class SignupForm(UserCreationForm):
+    email = forms.EmailField(
+        max_length=254, widget=forms.EmailInput(attrs={"autocomplete": "email"})
+    )
+
+    class Meta(UserCreationForm.Meta):
+        model = User
+        fields = ("email",)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        configure_fields(self)
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].lower()
+        if User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError("An account with this email already exists.")
+
+        return email
+
+
+class LoginForm(AuthenticationForm):
+    username = forms.EmailField(
+        label="Email", max_length=254, widget=forms.EmailInput(attrs={"autocomplete": "email"})
+    )
+    error_messages = {
+        "invalid_login": "Email or password is wrong",
+        "inactive": "Email or password is wrong",
+    }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        configure_fields(self)
+
+    def clean_username(self):
+        return self.cleaned_data["username"].lower()
+
+
+class AccountPasswordChangeForm(PasswordChangeForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        configure_fields(self)
+
+
+class AccountAdminPasswordChangeForm(AdminPasswordChangeForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        configure_fields(self)

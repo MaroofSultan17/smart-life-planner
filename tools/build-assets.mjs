@@ -16,4 +16,5 @@ await cp(
 );
 await cp("node_modules/@fontsource-variable/source-sans-3/LICENSE", output + "/font-LICENSE.txt");
 await cp("assets/mark.svg", output + "/mark.svg");
+await cp("assets/js/app.js", output + "/app.js");
 console.log("Built local styles, Bootstrap, font and brand assets.");

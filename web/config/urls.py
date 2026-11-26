@@ -1,13 +1,16 @@
+from accounts.rate_limits import limit_auth_attempts
 from django.contrib import admin
-from django.urls import path
-from django.views.generic import TemplateView
+from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
-from config.views import health
+from config.views import health, home, trip_list
 
 urlpatterns = [
-    path("", TemplateView.as_view(template_name="home.html"), name="home"),
+    path("", include(([path("", home, name="home")], "core"))),
+    path("", include("accounts.urls")),
+    path("trips/", include(([path("", trip_list, name="trip_list")], "trips"))),
     path("health/", health, name="health"),
+    path("admin/login/", limit_auth_attempts(admin.site.login)),
     path("admin/", admin.site.urls),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
