@@ -8,7 +8,11 @@
       <p class="eyebrow mt-4">Saved trip · revision {{ trip.revision }}</p><h1>{{ trip }}</h1>
       <p class="text-body-secondary">Saved {{ trip.saved_at|date:"Y-m-d H:i" }}. These are the prices you accepted; later catalogue changes do not rewrite them.</p>
     </div>
-    <a class="btn btn-primary" href="{% url 'trips:trip_edit' trip.pk %}">Edit trip <span aria-hidden="true">→</span></a>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-outline-primary" href="{% url 'trips:trip_edit' trip.pk %}">Edit trip</a>
+      <a class="btn btn-outline-primary" href="{% url 'reports:trip_preview' trip.pk %}">Preview PDF</a>
+      <form method="post" action="{% url 'reports:trip_generate' trip.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit">Download PDF <span aria-hidden="true">↓</span></button></form>
+    </div>
   </header>
   <section class="trip-estimate" data-trip-estimate aria-labelledby="estimate-heading">
     {% include "trips/_estimate.html" with eyebrow="Accepted estimate" %}

@@ -222,3 +222,7 @@ $app-motion-stagger: 70ms;
   .site-header, .main-nav a, .estimate-panel, .saved-trip-card, .stepper-button, .btn, #trip-compare-table tbody tr { transition: none; }
   .saved-trip-card:hover, .stepper-button:active, .btn:active { transform: none; }
 }
+.report-card .saved-trip-avatar { font-size: 0.75rem; letter-spacing: 0.04em; }
+.report-history { list-style: none; padding: 0; margin: 0; }
+.report-history li { display: flex; justify-content: space-between; gap: $app-space * 4; padding-block: $app-space * 3; border-bottom: 1px solid $border-color; }
+.report-contents dd { margin-bottom: $app-space * 3; }

@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "drf_spectacular_sidecar",
     "accounts",
     "trips",
+    "reports",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -100,7 +101,11 @@ REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "config.api_errors.exception_handler",
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 25,
-    "DEFAULT_THROTTLE_RATES": {"trip_estimates": "30/min", "trip_saves": "30/min"},
+    "DEFAULT_THROTTLE_RATES": {
+        "trip_estimates": "30/min",
+        "trip_saves": "30/min",
+        "report_generation": "10/min",
+    },
 }
 SPECTACULAR_SETTINGS = {
     "TITLE": "Smart Life Planner API",

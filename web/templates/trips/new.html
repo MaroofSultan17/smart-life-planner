@@ -59,7 +59,7 @@
     </section>
     {% include "trips/_alternatives.html" %}
     {% include "trips/_itinerary.html" %}
-    <p class="form-text mt-3">This preview has not been saved{% if trip %}; your saved trip is unchanged{% endif %}. Changing or leaving this page does not create a trip.</p>
+    <p class="form-text mt-3">This preview has not been saved{% if trip %}; your saved trip and its PDF are unchanged. Save changes first to download a PDF of them{% endif %}. Changing or leaving this page does not create a trip.</p>
     {{ chart_data|json_script:"trip-chart-data" }}
     {{ compare_data|json_script:"trip-compare-data" }}
   </section>

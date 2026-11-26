@@ -5,3 +5,4 @@ drf-spectacular-sidecar==2026.10.1
 psycopg[binary]==3.3.9
 dj-database-url
 django-unfold==0.111.0
+reportlab==5.1.2
