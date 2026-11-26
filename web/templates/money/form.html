@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · Smart Life Planner{% endblock %}
+{% block content %}
+<section class="account-panel auth-card" aria-labelledby="page-title">
+  <p class="eyebrow">Your money</p>
+  <h1 id="page-title">{{ title }}</h1>
+  {% include "includes/form_errors.html" %}
+  <form method="post" data-account-form data-pending-label="Saving…">
+    {% csrf_token %}
+    <p class="text-danger" role="alert" data-client-errors></p>
+    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+    {% for field in form.visible_fields %}<div class="mb-4">{% include "includes/form_field.html" %}</div>{% endfor %}
+    <div class="d-flex flex-wrap gap-3 align-items-center">
+      {% include "includes/submit_button.html" with submit_label="Save" %}
+      <a href="{% if back_url|slice:':1' == '/' %}{{ back_url }}{% else %}{% url back_url %}{% endif %}">Cancel</a>
+    </div>
+  </form>
+  {% include "includes/loader.html" with idle=True %}
+</section>
+{% endblock %}

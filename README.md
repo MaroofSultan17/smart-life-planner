@@ -25,8 +25,14 @@ brings the trip inside the budget.
    it. Edit makes a new revision; Cancel keeps the saved one.
 7. **PDF.** Preview, then Download PDF. Each saved revision gets its own report, kept in Reports.
 
-Staff manage destinations and dated route prices in Admin. Personal monthly budgets, salary and
-expenses are the planned second phase and are not built yet.
+Funds now records opening money and actual Salary/Freelance/Other receipts. Budgets plans calendar
+months and category amounts without deducting cash. Staff manage catalogue prices and category
+defaults with model permissions. Expenses, refunds, Dashboard and money PDFs follow later.
+
+Money history starts on your chosen opening date. Receipts must be between that date and the
+current date in Asia/Karachi. Calendar months inherit earlier recorded funds; carry is never a
+new income entry. Each amount is at most PKR 10,000,000.00. Other cannot be removed or renamed.
+Financial writes use revisions and UUID replay tokens; stale forms ask you to reload and review.
 
 ## How recommendations work
 
@@ -58,6 +64,7 @@ web/config      settings, routing, admin dashboard, shared API errors
 web/accounts    signup, login, settings, rate limits, staff controls
 web/trips       models, calculator, optimizer, services, pages, API, seed command
 web/reports     report model, PDF rendering, pages, API
+web/money       opening funds, receipts, monthly/category plans, shared mutations, pages and API
 web/currency.py exact amount parsing and PKR display
 web/templates   Django templates
 assets          SCSS, JavaScript and fonts, built by Docker
@@ -107,7 +114,7 @@ docker compose run --rm web python tools/check.py      # lint, format, Django ch
 docker compose run --rm web python -m pytest -q          # tests only
 ```
 
-Result on 2026-11-26: **149 passed**.
+Result on 2026-11-27: **193 passed**.
 
 | File | What it checks |
 |---|---|
@@ -119,7 +126,8 @@ Result on 2026-11-26: **149 passed**.
 | test_admin_and_meter.py, test_seed_catalogue.py, test_foundation.py | Admin, sample catalogue, settings safety, health |
 
 Tests use pytest fixtures and `parametrize`, run against a throwaway test database and never
-touch real data. Monthly budget tests come with that phase.
+touch real data. `test_funds_and_budgets.py` checks money plans, receipts, carry, ownership,
+replay/concurrency, category lifecycle, rollback, errors and bounded category queries.
 
 ## PDF reports
 
@@ -145,6 +153,13 @@ Session login and CSRF are required. Swagger with full request/response details 
 | GET, PUT, PATCH | /api/v1/trips/{id}/ | Read or update a saved trip |
 | GET, POST | /api/v1/reports/ | List reports or create one for a trip |
 | GET | /api/v1/reports/{id}/download/ | Download a PDF |
+| GET | /api/v1/funds/ | Exact recorded funds, optional as_of date |
+| PUT | /api/v1/funds/opening-balance/ | Set or correct opening amount |
+| GET, POST | /api/v1/income/ | Actual receipts |
+| GET, POST | /api/v1/budgets/ | Owned monthly plans |
+| GET, PUT | /api/v1/budgets/{id}/ | Funds breakdown, categories or planning limit update |
+| GET, POST | /api/v1/budgets/{id}/categories/ | List or add categories |
+| GET, PUT, PATCH, DELETE | /api/v1/budgets/{id}/categories/{category_id}/ | Owned category lifecycle |
 
 Amounts in the API are whole paisa: 5000000 means PKR 50,000.00.
 
@@ -173,6 +188,15 @@ On Vercel (`VERCEL=1`) Django trusts Vercel's `X-Forwarded-Proto` for HTTPS and 
 login limits. Run migrations yourself against the direct Neon URL before the first deploy.
 When a runtime dependency changes, update both `pyproject.toml` and `requirements.in`.
 
+### Password reset email
+
+Set `PASSWORD_RESET_ORIGIN` to the canonical HTTPS site origin, with no path.
+Set `DEFAULT_FROM_EMAIL` to a sender verified with your email provider, plus `SMTP_HOST`,
+`SMTP_PORT` (587 by default), `SMTP_USERNAME` and `SMTP_PASSWORD`. Use SMTP STARTTLS.
+Keep credentials in your deployment environment, never in Git or chat. `.env.example` lists the keys.
+Reset requests return unavailable until the production sender, host and origin are configured.
+Local Docker development prints reset emails to its console; no real email is sent locally.
+
 ## CI
 
 `.github/workflows/ci.yml` runs on pushes to `main`/`dev` and on pull requests. It builds the
@@ -181,14 +205,22 @@ Docker image and runs `tools/check.py` against a throwaway Postgres, exactly lik
 ## Security
 
 Login allows five failed attempts per account or IP in 15 minutes; signup five per IP per hour.
+Password reset allows five requests per email or IP per hour, including resend requests.
+Links expire after 15 minutes and stop working after a successful reset. Existing login sessions
+are revoked by the password change; users must log in again. Responses do not reveal account status.
+Delivery errors log a generic message without addresses or tokens; the same check-email page
+offers retry and administrator contact. Monitor delivery errors when configuring the sender.
 Locally only the direct peer IP is trusted; on Vercel the client IP comes from `X-Real-IP`.
 Swagger needs a staff session.
 Staff need model permissions to manage users; only superusers change privileges.
 
 ## Limitations
 
-* No password reset, account deletion or live fares.
+* Real password recovery email needs a configured provider and verified sender; inbox delivery is unverified.
+* Email is sent during the request, so response timing can differ for existing accounts.
+* No account deletion or live fares.
 * The Docker container runs Django's `runserver` and is for local use; production is Vercel.
 * HSTS is off until the final HTTPS host is confirmed.
 * Health checks liveness only, not the database.
-* Monthly budget, salary and expense features are planned, not built.
+* Actual expenses/refunds, money Dashboard, allocation helper, money PDF and currency settings are later slices.
+* Income correction/removal is not exposed. Opening amount can be corrected; its history date stays fixed.

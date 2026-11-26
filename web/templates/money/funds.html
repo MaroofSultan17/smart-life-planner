@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% load trip_money %}
+{% block title %}Funds · Smart Life Planner{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between gap-3 align-items-center mb-4">
+  <div><p class="eyebrow">Your money</p><h1>Funds</h1></div>
+  {% if opening %}<a class="btn btn-primary" href="{% url 'money:income_create' %}">Add received money</a>{% endif %}
+</div>
+{% if opening %}
+<section class="auth-card mb-4" aria-labelledby="balance-title">
+  <h2 id="balance-title">Available funds · {{ as_of }}</h2>
+  <p class="fs-2 fw-bold">{{ available_minor|money:currency }}</p>
+  <dl class="row mb-0">
+    <dt class="col-sm-6">Opening funds · {{ opening.start_date }}</dt><dd class="col-sm-6">{{ opening_minor|money:currency }}</dd>
+    <dt class="col-sm-6">Money received through {{ as_of }}</dt><dd class="col-sm-6">{{ income_minor|money:currency }}</dd>
+  </dl>
+  <a href="{% url 'money:opening_balance_set' %}">Correct opening amount</a>
+</section>
+<p>Plans and trip estimates do not change these funds.</p>
+<h2>Received money</h2>
+<div class="table-responsive"><table class="table"><caption>Recorded receipts through {{ as_of }}. Carry-forward is not income.</caption><thead><tr><th scope="col">Date</th><th scope="col">Source</th><th scope="col" class="text-end">Amount</th></tr></thead><tbody>
+{% for income in page %}<tr><td>{{ income.received_date }}</td><td>{{ income.get_source_display }}</td><td class="text-end">{{ income.amount_minor|money:currency }}</td></tr>{% empty %}<tr><td colspan="3">No received money recorded. Expected salary is not added automatically.</td></tr>{% endfor %}
+</tbody></table></div>
+{% include "money/pagination.html" %}
+{% else %}
+<section class="auth-card"><h2>Start with what you have</h2><p>Record money already held, including zero. Add later receipts separately.</p><a class="btn btn-primary" href="{% url 'money:opening_balance_set' %}">Set opening funds</a></section>
+{% endif %}
+<p class="mt-4"><a href="{% url 'money:budget_list' %}">View monthly budgets</a></p>
+{% endblock %}

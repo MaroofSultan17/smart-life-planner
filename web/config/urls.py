@@ -8,10 +8,12 @@ from config.views import health, home
 urlpatterns = [
     path("", include(([path("", home, name="home")], "core"))),
     path("", include("accounts.urls")),
+    path("", include("money.urls")),
     path("trips/", include("trips.urls")),
     path("reports/", include("reports.urls")),
     path("api/v1/", include("trips.api_urls")),
     path("api/v1/", include("reports.api_urls")),
+    path("api/v1/", include("money.api_urls")),
     path("health/", health, name="health"),
     path("admin/login/", limit_auth_attempts(admin.site.login)),
     path("admin/", admin.site.urls),

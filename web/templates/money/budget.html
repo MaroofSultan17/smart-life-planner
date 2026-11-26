@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% load trip_money %}
+{% block title %}{{ budget.month|date:'F Y' }} · Smart Life Planner{% endblock %}
+{% block content %}
+<p><a href="{% url 'money:budget_list' %}">Budgets</a> / {{ budget.month|date:'F Y' }}</p>
+<h1>{{ budget.month|date:'F Y' }}</h1>
+<p class="text-body-secondary">{{ budget.month }} – {{ budget.ends_on }} · Recorded history begins {{ history_start }}.</p>
+<section class="auth-card mb-4" aria-labelledby="funds-title">
+  <h2 id="funds-title">Funds breakdown</h2>
+  <dl class="row">
+    <dt class="col-sm-6">Opening / carry-forward</dt><dd class="col-sm-6">{{ opening_minor|money:currency }}</dd>
+    <dt class="col-sm-6">Received in this month</dt><dd class="col-sm-6">{{ income_minor|money:currency }}</dd>
+    <dt class="col-sm-6">Available from recorded funds</dt><dd class="col-sm-6 fw-bold">{{ available_minor|money:currency }}</dd>
+  </dl>
+  <a href="{% url 'money:funds_detail' %}?as_of={{ opening_as_of|date:'Y-m-d' }}">View opening funds breakdown</a>
+  {% if prior_budget %}<span class="mx-2">·</span><a href="{% url 'money:budget_detail' prior_budget.pk %}">Previous planned month</a>{% endif %}
+</section>
+<section aria-labelledby="planning-title">
+  <div class="d-flex flex-wrap gap-3 align-items-center justify-content-between"><h2 id="planning-title">Category plans</h2><a class="btn btn-primary" href="{% url 'money:budget_categories' budget.pk %}">Add category</a></div>
+  <p>Planned: <strong>{{ planned_minor|money:currency }}</strong>. {% if budget.planned_limit_minor != None %}Limit: {{ budget.planned_limit_minor|money:currency }}. Unallocated: {{ unallocated_minor|money:currency }}.{% else %}No spending limit set.{% endif %} <a href="{% url 'money:budget_edit' budget.pk %}">Edit planning limit</a></p>
+  {% if over_limit_minor %}<p class="alert alert-warning">Plans exceed the spending limit by {{ over_limit_minor|money:currency }}.</p>{% endif %}
+  {% if over_funds_minor %}<p class="alert alert-warning">Plans exceed recorded funds by {{ over_funds_minor|money:currency }}. Planning does not deduct cash.</p>{% endif %}
+  <div class="table-responsive"><table class="table"><caption>Monthly plans. You choose every category amount.</caption><thead><tr><th scope="col">Category</th><th scope="col">Planned</th><th scope="col">Actions</th></tr></thead><tbody>
+  {% for category in categories %}<tr><th scope="row">{{ category.name }}</th><td>{{ category.planned_minor|money:currency }}</td><td><a href="{% url 'money:category_edit' budget.pk category.pk %}" aria-label="Edit {{ category.name }}">Edit</a>{% if category.normalized_name != 'other' %} · <a href="{% url 'money:category_delete' budget.pk category.pk %}" aria-label="Remove {{ category.name }}">Remove</a>{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}

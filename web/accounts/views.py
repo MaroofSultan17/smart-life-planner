@@ -1,16 +1,29 @@
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.views import LoginView, PasswordChangeView
+from django.contrib.auth.views import (
+    LoginView,
+    PasswordChangeView,
+    PasswordResetConfirmView,
+    PasswordResetView,
+)
 from django.db import IntegrityError, transaction
-from django.shortcuts import redirect
+from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 from django.views.generic import CreateView, TemplateView
 
-from accounts.forms import AccountPasswordChangeForm, LoginForm, SignupForm
+from accounts.forms import (
+    AccountPasswordChangeForm,
+    AccountPasswordResetForm,
+    AccountSetPasswordForm,
+    LoginForm,
+    SignupForm,
+)
+from accounts.models import User
 from accounts.rate_limits import limit_auth_attempts
 
 
@@ -41,6 +54,39 @@ class SignupView(CreateView):
 class AccountLoginView(LoginView):
     authentication_form = LoginForm
     template_name = "accounts/login.html"
+
+
+@method_decorator(limit_auth_attempts(password_reset=True), name="dispatch")
+class AccountPasswordResetView(PasswordResetView):
+    form_class = AccountPasswordResetForm
+    template_name = "accounts/password_reset.html"
+    email_template_name = "accounts/email/password_reset.txt"
+    html_email_template_name = "accounts/email/password_reset.html"
+    subject_template_name = "accounts/email/password_reset_subject.txt"
+    success_url = reverse_lazy("accounts:password_reset_done")
+
+    def form_valid(self, form):
+        if not settings.PASSWORD_RESET_ENABLED:
+            return render(self.request, "accounts/password_reset_unavailable.html", status=503)
+        self.extra_email_context = {"reset_origin": settings.PASSWORD_RESET_ORIGIN}
+        return super().form_valid(form)
+
+
+@method_decorator(transaction.atomic, name="dispatch")
+class AccountPasswordResetConfirmView(PasswordResetConfirmView):
+    form_class = AccountSetPasswordForm
+    template_name = "accounts/password_reset_confirm.html"
+    success_url = reverse_lazy("accounts:password_reset_complete")
+
+    def get_user(self, uidb64):
+        user = super().get_user(uidb64)
+        if user is None:
+            return None
+        # Lock before Django checks the token so concurrent submissions cannot reuse it.
+        users = User.objects.filter(pk=user.pk, is_active=True)
+        if self.request.method == "POST":
+            users = users.select_for_update()
+        return users.first()
 
 
 @method_decorator(never_cache, name="dispatch")

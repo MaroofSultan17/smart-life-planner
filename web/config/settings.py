@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
@@ -44,6 +45,7 @@ INSTALLED_APPS = [
     "accounts",
     "trips",
     "reports",
+    "money",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -76,6 +78,49 @@ AUTH_USER_MODEL = "accounts.User"
 LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "trips:trip_list"
 LOGOUT_REDIRECT_URL = "accounts:login"
+PASSWORD_RESET_TIMEOUT = 15 * 60
+PASSWORD_RESET_ORIGIN = os.environ.get(
+    "PASSWORD_RESET_ORIGIN", "http://localhost:8000" if DEBUG else ""
+).rstrip("/")
+reset_origin = urlsplit(PASSWORD_RESET_ORIGIN)
+if PASSWORD_RESET_ORIGIN and (
+    reset_origin.scheme not in ({"http", "https"} if DEBUG else {"https"})
+    or not reset_origin.hostname
+    or reset_origin.username is not None
+    or reset_origin.password is not None
+    or reset_origin.path
+    or reset_origin.query
+    or reset_origin.fragment
+):
+    raise ImproperlyConfigured(
+        "PASSWORD_RESET_ORIGIN must be a public origin (HTTPS in production)."
+    )
+DEFAULT_FROM_EMAIL = os.environ.get(
+    "DEFAULT_FROM_EMAIL", "Smart Life Planner <planner@localhost>" if DEBUG else ""
+)
+SMTP_HOST = os.environ.get("SMTP_HOST", "")
+try:
+    SMTP_PORT = int(os.environ.get("SMTP_PORT", "587"))
+except ValueError as exc:
+    raise ImproperlyConfigured("SMTP_PORT must be an integer from 1 to 65535.") from exc
+if not 1 <= SMTP_PORT <= 65535:
+    raise ImproperlyConfigured("SMTP_PORT must be an integer from 1 to 65535.")
+MAILERS = {
+    "default": {"BACKEND": "django.core.mail.backends.console.EmailBackend"}
+    if DEBUG
+    else {
+        "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+        "OPTIONS": {
+            "host": SMTP_HOST,
+            "port": SMTP_PORT,
+            "username": os.environ.get("SMTP_USERNAME", ""),
+            "password": os.environ.get("SMTP_PASSWORD", ""),
+            "use_tls": True,
+            "timeout": 10,
+        },
+    }
+}
+PASSWORD_RESET_ENABLED = DEBUG or bool(SMTP_HOST and DEFAULT_FROM_EMAIL and PASSWORD_RESET_ORIGIN)
 DATA_UPLOAD_MAX_MEMORY_SIZE = 65536
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 20
 AUTH_PASSWORD_VALIDATORS = [
@@ -104,6 +149,7 @@ REST_FRAMEWORK = {
         "trip_estimates": "30/min",
         "trip_saves": "30/min",
         "report_generation": "10/min",
+        "money_writes": "30/min",
     },
 }
 SPECTACULAR_SETTINGS = {
@@ -167,6 +213,14 @@ UNFOLD = {
                         "link": "/admin/",
                     },
                     {"title": "Open the planner", "icon": "open_in_new", "link": "/trips/"},
+                    {
+                        "title": "Budget defaults",
+                        "icon": "category",
+                        "link": "/admin/money/categorytemplate/",
+                        "permission": lambda request: request.user.has_perm(
+                            "money.view_categorytemplate"
+                        ),
+                    },
                 ],
             },
             {

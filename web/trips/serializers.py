@@ -1,3 +1,4 @@
+from config.serializers import StrictIntegerField
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
@@ -12,16 +13,6 @@ from trips.calculations import (
 )
 from trips.models import Destination, Trip
 from trips.optimizer import verdict
-
-
-class StrictIntegerField(serializers.IntegerField):
-    def to_internal_value(self, data):
-        if type(data) is not int:
-            raise serializers.ValidationError(
-                "Use a JSON integer, without quotes or fractional digits."
-            )
-
-        return super().to_internal_value(data)
 
 
 class TripEstimateRequestDto(serializers.Serializer):

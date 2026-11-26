@@ -11,7 +11,7 @@
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
-  <header class="site-header navbar navbar-expand-md border-bottom" data-site-header>
+  <header class="site-header navbar navbar-expand-lg border-bottom" data-site-header>
     <div class="container py-2 gap-3">
       <a class="brand-link" href="{% url 'core:home' %}">
         {% include "includes/brand_mark.html" %}
@@ -19,8 +19,10 @@
       </a>
       {% if request.user.is_authenticated %}
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-nav" aria-controls="main-nav" aria-expanded="false" aria-label="Open menu"><span class="navbar-toggler-icon"></span></button>
-      <div class="collapse navbar-collapse justify-content-md-end" id="main-nav">
-      <nav class="main-nav d-flex flex-column flex-md-row align-items-md-center gap-2 py-2 py-md-0" aria-label="Main navigation">
+      <div class="collapse navbar-collapse justify-content-lg-end" id="main-nav">
+      <nav class="main-nav d-flex flex-column flex-lg-row align-items-lg-center gap-2 py-2 py-lg-0" aria-label="Main navigation">
+        <a href="{% url 'money:funds_detail' %}"{% if request.resolver_match.url_name == 'funds_detail' or request.resolver_match.url_name == 'income_create' or request.resolver_match.url_name == 'opening_balance_set' %} aria-current="page"{% endif %}>Funds</a>
+        <a href="{% url 'money:budget_list' %}"{% if request.resolver_match.namespace == 'money' and request.resolver_match.url_name != 'funds_detail' and request.resolver_match.url_name != 'income_create' and request.resolver_match.url_name != 'opening_balance_set' %} aria-current="page"{% endif %}>Budgets</a>
         <a href="{% url 'trips:trip_list' %}"{% if request.resolver_match.namespace == 'trips' %} aria-current="page"{% endif %}>Trips</a>
         <a href="{% url 'reports:report_list' %}"{% if request.resolver_match.namespace == 'reports' %} aria-current="page"{% endif %}>Reports</a>
         <a href="{% url 'accounts:settings' %}"{% if request.resolver_match.url_name == 'settings' or request.resolver_match.url_name == 'password_change' %} aria-current="page"{% endif %}>Settings</a>

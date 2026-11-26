@@ -1,5 +1,5 @@
+from config.serializers import StrictIntegerField
 from rest_framework import serializers
-from trips.serializers import StrictIntegerField
 
 from reports.models import Report
 
