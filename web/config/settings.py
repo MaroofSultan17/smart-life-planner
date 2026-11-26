@@ -3,7 +3,6 @@ from pathlib import Path
 
 import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
-from django.urls import reverse_lazy
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 
@@ -165,7 +164,7 @@ UNFOLD = {
                     {
                         "title": "Dashboard",
                         "icon": "dashboard",
-                        "link": reverse_lazy("admin:index"),
+                        "link": "/admin/",
                     },
                     {"title": "Open the planner", "icon": "open_in_new", "link": "/trips/"},
                 ],
@@ -177,7 +176,7 @@ UNFOLD = {
                     {
                         "title": "Destinations",
                         "icon": "landscape",
-                        "link": reverse_lazy("admin:trips_destination_changelist"),
+                        "link": "/admin/trips/destination/",
                         "permission": lambda request: request.user.has_perm(
                             "trips.view_destination"
                         ),
@@ -185,7 +184,7 @@ UNFOLD = {
                     {
                         "title": "Route prices",
                         "icon": "payments",
-                        "link": reverse_lazy("admin:trips_destinationrate_changelist"),
+                        "link": "/admin/trips/destinationrate/",
                         "permission": lambda request: request.user.has_perm(
                             "trips.view_destinationrate"
                         ),
@@ -199,7 +198,7 @@ UNFOLD = {
                     {
                         "title": "Users",
                         "icon": "group",
-                        "link": reverse_lazy("admin:accounts_user_changelist"),
+                        "link": "/admin/accounts/user/",
                         "permission": lambda request: request.user.has_perm("accounts.view_user"),
                     },
                     {
