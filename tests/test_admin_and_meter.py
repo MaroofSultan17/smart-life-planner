@@ -47,3 +47,13 @@ def test_admin_dashboard_and_catalogue_pages_render(client, db):
     assert (
         client.get(reverse("admin:trips_destinationrate_change", args=[rate.pk])).status_code == 200
     )
+
+
+def test_admin_sidebar_links_resolve_and_are_plain_strings(settings):
+    # Vercel's build reads settings with str() before django.setup(); a lazy reverse() breaks it.
+    from django.urls import resolve
+
+    for group in settings.UNFOLD["SIDEBAR"]["navigation"]:
+        for item in group["items"]:
+            assert type(item["link"]) is str
+            resolve(item["link"])
