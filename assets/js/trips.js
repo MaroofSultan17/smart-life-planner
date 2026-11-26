@@ -1,7 +1,5 @@
-import { Chart, BarController, BarElement, CategoryScale, LinearScale, Tooltip } from "chart.js";
+import { Chart, chartDuration, chartTheme } from "./charts.js";
 import { animate } from "motion/mini";
-
-Chart.register(BarController, BarElement, CategoryScale, LinearScale, Tooltip);
 
 const form = document.querySelector("[data-trip-form]");
 const profilesNode = document.getElementById("trip-profiles");
@@ -47,17 +45,11 @@ const chartSpecs = [
   ["trip-compare-chart", "trip-compare-data", "Total PKR", index => ["--app-accent", "--app-primary"][index] || "--app-secondary"],
 ];
 
-function chartDuration() {
-  return parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--app-motion-duration-short")) || 160;
-}
-
 function drawCharts() {
   if (!pageActive) {
     return;
   }
-  const tokens = getComputedStyle(document.documentElement);
-  Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
-  Chart.defaults.color = getComputedStyle(document.body).color;
+  const tokens = chartTheme();
   for (const [canvasId, dataId, axisTitle, colorFor] of chartSpecs) {
     const canvas = document.getElementById(canvasId);
     const dataNode = document.getElementById(dataId);
@@ -106,6 +98,11 @@ preference.addEventListener("change", () => {
   }
 });
 document.fonts.ready.then(drawCharts);
+document.addEventListener("planner:themechange", () => {
+  charts.forEach(chart => chart.destroy());
+  charts.clear();
+  drawCharts();
+});
 window.addEventListener("pagehide", () => {
   pageActive = false;
   charts.forEach(chart => chart.destroy());

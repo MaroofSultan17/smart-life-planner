@@ -4,6 +4,7 @@ from money import views
 
 app_name = "money"
 urlpatterns = [
+    path("dashboard/", views.dashboard, name="dashboard"),
     path("budgets/<int:budget_id>/expenses/", views.expense_list, name="expense_list"),
     path("budgets/<int:budget_id>/expenses/new/", views.expense_create, name="expense_create"),
     path(

@@ -119,6 +119,8 @@ $app-ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
 .cost-unit { display: block; font-weight: 400; font-size: $font-size-base * 0.875; color: $app-muted; }
 .money-value { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .trip-chart { position: relative; height: 20rem; }
+.dashboard-chart { position: relative; min-height: $app-space * 80; height: calc(#{$app-space * 24} + var(--chart-count) * #{$app-space * 14}); }
+.dashboard-balance { border-block-start: $app-space solid $primary; }
 .trip-itinerary { list-style: none; padding: 0; margin: 0; }
 .trip-itinerary li { display: flex; gap: $app-space * 6; padding-block: $app-space * 5; border-bottom: 1px solid $border-color; }
 .trip-itinerary li:last-child { border-bottom: 0; padding-bottom: 0; }

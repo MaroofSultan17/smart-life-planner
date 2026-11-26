@@ -13,6 +13,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from money import services
+from money.dashboard import dashboard_summary
 from money.models import Budget, Category, Income, OpeningBalance
 from money.rules import MoneyConflict, MoneyInputError
 from money.serializers import (
@@ -25,6 +26,8 @@ from money.serializers import (
     CategoryRemovalRequestDto,
     CategoryRequestDto,
     CategoryResponseDto,
+    DashboardQueryDto,
+    DashboardResponseDto,
     FundsResponseDto,
     IncomeRequestDto,
     IncomeResponseDto,
@@ -82,6 +85,36 @@ class MoneyApiMixin:
             logging.getLogger(__name__).error("Money API unavailable (%s).", type(exc).__name__)
             exc = MoneyUnavailableApiError()
         return super().handle_exception(exc)
+
+
+class DashboardView(MoneyApiMixin, APIView):
+    @extend_schema(
+        operation_id="dashboard_retrieve",
+        tags=["Dashboard"],
+        summary="Your selected month's money overview",
+        description=(
+            "Active session required; GET only, no writes or cache. Optional owned budget ID; "
+            "foreign/missing ID is 404. Default current saved month, then latest past, then newest "
+            "future month. Canonical Budget summary plus latest 10 expenses by spending date/id. "
+            "Picker includes latest 24 months plus an older selected one. Chart contains at most "
+            "12 nonzero categories from visible tables, ranked by planned/net magnitude; exact "
+            "minor units and formatted values share the source. Earlier refund groups paginate "
+            "via refund_page. No budgets returns null summary/chart, never fabricated totals. "
+            "Read failure is 503; optional trends/allocation actions are not delivered."
+        ),
+        parameters=[DashboardQueryDto],
+        responses={200: DashboardResponseDto, **ERRORS},
+    )
+    def get(self, request):
+        query = DashboardQueryDto(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        values = dict(query.validated_data)
+        budget_id = values.pop("budget", None)
+        return Response(
+            DashboardResponseDto(
+                dashboard_summary(request.user, budget_id=budget_id, **values)
+            ).data
+        )
 
 
 class FundsView(MoneyApiMixin, APIView):

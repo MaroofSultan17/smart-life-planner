@@ -4,6 +4,7 @@ from money import api_views, expense_api_views
 
 app_name = "money_api"
 urlpatterns = [
+    path("dashboard/", api_views.DashboardView.as_view(), name="dashboard-detail"),
     path("expenses/", expense_api_views.ExpenseListView.as_view(), name="expense-list"),
     path(
         "expenses/<int:expense_id>/",

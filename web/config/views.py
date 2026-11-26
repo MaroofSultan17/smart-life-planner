@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.http import JsonResponse
 from django.shortcuts import redirect
 from django.views.decorators.http import require_GET, require_safe
@@ -10,4 +11,6 @@ def health(request):
 
 @require_GET
 def home(request):
-    return redirect("trips:trip_list" if request.user.is_authenticated else "accounts:login")
+    return redirect(
+        settings.LOGIN_REDIRECT_URL if request.user.is_authenticated else "accounts:login"
+    )

@@ -129,6 +129,7 @@ class CategorySummaryDto(CategoryResponseDto):
     refunds_minor = serializers.IntegerField(read_only=True)
     net_minor = serializers.IntegerField(read_only=True)
     remaining_minor = serializers.IntegerField(read_only=True)
+    over_plan_minor = serializers.IntegerField(read_only=True)
 
     class Meta(CategoryResponseDto.Meta):
         fields = CategoryResponseDto.Meta.fields + (
@@ -136,6 +137,7 @@ class CategorySummaryDto(CategoryResponseDto):
             "refunds_minor",
             "net_minor",
             "remaining_minor",
+            "over_plan_minor",
         )
 
 
@@ -271,3 +273,32 @@ class RefundResponseDto(serializers.ModelSerializer):
             "received_date",
             "expense_revision",
         )
+
+
+class DashboardQueryDto(RefundPageRequestDto):
+    budget = serializers.IntegerField(min_value=1, max_value=9223372036854775807, required=False)
+
+
+class DashboardPeriodDto(serializers.ModelSerializer):
+    class Meta:
+        model = Budget
+        fields = ("id", "month", "currency")
+
+
+class DashboardChartSeriesDto(serializers.Serializer):
+    label = serializers.CharField()
+    amounts_minor = serializers.ListField(child=serializers.IntegerField(), max_length=12)
+    formatted_amounts = serializers.ListField(child=serializers.CharField(), max_length=12)
+
+
+class DashboardChartDto(serializers.Serializer):
+    labels = serializers.ListField(child=serializers.CharField(), max_length=12)
+    series = DashboardChartSeriesDto(many=True)
+
+
+class DashboardResponseDto(serializers.Serializer):
+    summary = BudgetDetailResponseDto(allow_null=True)
+    periods = DashboardPeriodDto(many=True)
+    recent_expenses = ExpenseResponseDto(many=True)
+    chart = DashboardChartDto(allow_null=True)
+    funds_initialized = serializers.BooleanField()

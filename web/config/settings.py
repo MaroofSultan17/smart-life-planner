@@ -76,7 +76,7 @@ TEMPLATES = [
 ]
 AUTH_USER_MODEL = "accounts.User"
 LOGIN_URL = "accounts:login"
-LOGIN_REDIRECT_URL = "trips:trip_list"
+LOGIN_REDIRECT_URL = "money:dashboard"
 LOGOUT_REDIRECT_URL = "accounts:login"
 PASSWORD_RESET_TIMEOUT = 15 * 60
 PASSWORD_RESET_ORIGIN = os.environ.get(

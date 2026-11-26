@@ -127,3 +127,7 @@ class ExpenseRemovalForm(forms.Form):
 
 class RefundPageForm(forms.Form):
     refund_page = forms.IntegerField(min_value=1, max_value=1_000_000, required=False)
+
+
+class DashboardQueryForm(RefundPageForm):
+    budget = forms.IntegerField(min_value=1, max_value=9223372036854775807, required=False)

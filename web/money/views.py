@@ -14,11 +14,13 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 
 from money import services
+from money.dashboard import dashboard_summary
 from money.forms import (
     BudgetForm,
     BudgetLimitForm,
     CategoryForm,
     CategoryRemovalForm,
+    DashboardQueryForm,
     ExpenseForm,
     ExpenseRemovalForm,
     IncomeForm,
@@ -389,3 +391,22 @@ def expense_delete(request, budget_id, expense_id):
     return render(
         request, "money/expense_delete.html", {"expense": expense, "form": form}, status=code
     )
+
+
+@money_page
+@require_GET
+def dashboard(request):
+    query = DashboardQueryForm(request.GET)
+    if not query.is_valid():
+        return render(
+            request,
+            "money/unavailable.html",
+            {"notice": "Choose a valid budget period and refund page."},
+            status=422,
+        )
+    data = dashboard_summary(
+        request.user,
+        budget_id=query.cleaned_data["budget"],
+        refund_page=query.cleaned_data["refund_page"] or 1,
+    )
+    return render(request, "money/dashboard.html", {**data, "today": timezone.localdate()})

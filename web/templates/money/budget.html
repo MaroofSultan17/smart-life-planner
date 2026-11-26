@@ -3,6 +3,7 @@
 {% block content %}
 <p><a href="{% url 'money:budget_list' %}">Budgets</a> / {{ budget.month|date:'F Y' }}</p>
 <h1>{{ budget.month|date:'F Y' }}</h1>
+<p><a href="{% url 'money:dashboard' %}?budget={{ budget.pk }}">Open this month's Dashboard</a></p>
 <p><a class="btn btn-primary" href="{% url 'money:expense_create' budget.pk %}">Add expense</a> <a class="ms-3" href="{% url 'money:expense_list' budget.pk %}">Expense and refund history</a></p>
 <p class="text-body-secondary">{{ budget.month }} – {{ budget.ends_on }} · Recorded history begins {{ history_start }}.</p>
 <section class="auth-card mb-4" aria-labelledby="funds-title">

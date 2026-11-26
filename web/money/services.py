@@ -308,6 +308,7 @@ def budget_summary(owner, budget, refund_page=1):
         category.refunds_minor = current_refunds.get(category.pk, 0)
         category.net_minor = category.spending_minor - category.refunds_minor
         category.remaining_minor = category.planned_minor - category.net_minor
+        category.over_plan_minor = max(0, -category.remaining_minor)
     earlier = (
         refunds.filter(expense__budget__month__lt=budget.month)
         .order_by("expense__budget__month", "expense__category_id")

@@ -47,7 +47,7 @@ class SignupView(CreateView):
             return self.form_invalid(form)
         login(self.request, self.object)
 
-        return redirect("trips:trip_list")
+        return redirect(settings.LOGIN_REDIRECT_URL)
 
 
 @method_decorator(limit_auth_attempts, name="dispatch")
