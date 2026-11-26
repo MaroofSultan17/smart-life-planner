@@ -1,6 +1,7 @@
 @import "bootstrap/scss/functions";
 @import "tokens";
 @import "bootstrap/scss/bootstrap";
+$app-ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
 
 @font-face {
   font-family: "Source Sans 3";
@@ -82,14 +83,15 @@
 .field-error p { margin: 0; }
 .field-error:not(:empty), .alert[role="status"] { animation: feedback-appear $app-motion-short ease-out; }
 .field-error:empty, [data-client-errors]:empty { display: none; }
-.account-submit { display: flex; align-items: center; justify-content: space-between; gap: $app-space * 3; width: 100%; }
+.btn.account-submit { justify-content: space-between; gap: $app-space * 3; }
+.auth-card .account-submit { display: flex; width: 100%; }
 .submit-content { display: inline-flex; align-items: center; gap: $app-space * 3; }
 .submit-loader { display: inline-flex; }
 .submit-loader[hidden] { display: none; }
 .submit-loader .brand-mark { width: 1.25rem; height: 1.25rem; }
 .account-submit [data-submit-arrow] { transition: transform $app-motion-short ease; }
 .account-submit:hover:not(:disabled) [data-submit-arrow] { transform: translateX($app-space); }
-.account-submit:disabled { opacity: 1; }
+.account-submit:disabled:not([data-unavailable]) { opacity: 1; }
 .submit-loader .brand-route { stroke-dasharray: 1; animation: pending-route $app-motion-loader ease-in-out infinite; }
 .submit-loader .brand-checkpoint { animation: checkpoint-pulse $app-motion-loader ease-in-out infinite; }
 .submit-loader .brand-checkpoint:last-child { animation-delay: $app-motion-loader * 0.5; }
@@ -109,7 +111,6 @@
 .trip-field-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: $app-space * 6; }
 .trip-form-footer { margin-top: $app-space * 8; display: flex; flex-wrap: wrap; align-items: center; gap: $app-space * 4; justify-content: space-between; }
 .trip-form-footer p { margin: 0; font-size: $font-size-base * 0.875; }
-.trip-form-footer .account-submit { width: auto; min-width: 14rem; }
 .estimate-summary { display: flex; gap: $app-space * 6; flex-wrap: wrap; justify-content: space-between; border-top: $app-space solid $primary; margin-bottom: $app-space * 6; }
 .estimate-total { font-size: clamp(1.75rem, 5vw, 2.25rem); font-weight: 700; color: $primary; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .estimate-meta { margin-bottom: 0; font-size: $font-size-base * 0.875; }
@@ -136,6 +137,9 @@ h1 { font-size: clamp(1.75rem, 4vw, 2.25rem); font-weight: 700; }
 .skip-link { position: absolute; left: 1rem; top: -5rem; }
 .skip-link:focus { top: 0.5rem; background: $app-surface; padding: 0.5rem; z-index: 1100; }
 .btn, .form-control { min-height: $app-control-height; }
+// Bootstrap .btn is inline-block, so min-height alone leaves the label at the top.
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: $app-space * 2; }
+.btn-sm { min-height: $app-control-height * 0.8; }
 .loading-feedback { display: inline-flex; gap: $app-space * 2; align-items: center; }
 @keyframes route-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes pending-route { 0% { stroke-dashoffset: 1; } 60% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -1; } }
@@ -148,21 +152,19 @@ h1 { font-size: clamp(1.75rem, 4vw, 2.25rem); font-weight: 700; }
   .account-submit [data-submit-arrow], .password-toggle { transition: none; }
   .account-submit:hover:not(:disabled) [data-submit-arrow] { transform: none; }
 }
-.verdict { display: inline-block; font-weight: 600; }
-.verdict-within { color: $success; }
-.verdict-over { color: $danger; }
+.verdict { display: inline-block; font-weight: 600; padding: $app-space $app-space * 3; border-radius: 999px; font-size: $font-size-base * 0.875; }
+.verdict-within { color: $success; background: rgba($success, 0.1); }
+.verdict-over { color: $danger; background: rgba($danger, 0.1); }
 .funding-note { background: $app-warning-surface; color: $warning; border-radius: $border-radius; padding: $app-space * 4; margin-bottom: $app-space * 6; }
 .change-list { list-style: none; padding: 0; margin: 0; font-size: $font-size-base * 0.875; }
 .saved-trip-list { list-style: none; padding: 0; margin: 0; display: grid; gap: $app-space * 3; }
-.saved-trip-card { display: flex; flex-wrap: wrap; justify-content: space-between; gap: $app-space * 4; background: $app-surface; border: 1px solid $border-color; border-radius: $border-radius-lg; padding: $app-space * 5 $app-space * 6; color: inherit; text-decoration: none; transition: border-color $app-motion-short; }
-.saved-trip-card:hover { border-color: $primary; }
+.saved-trip-card { display: flex; flex-wrap: wrap; justify-content: space-between; gap: $app-space * 4; background: $app-surface; border: 1px solid $border-color; border-radius: $border-radius-lg; padding: $app-space * 5 $app-space * 6; color: inherit; text-decoration: none; align-items: center; transition: border-color $app-motion-short ease, transform $app-motion-short $app-ease-out, box-shadow $app-motion-short ease; }
+.saved-trip-card:hover { border-color: $primary; transform: translateY(-2px); box-shadow: 0 12px 28px rgba($body-color, 0.08); }
 .saved-trip-card > span { display: flex; flex-direction: column; }
 .saved-trip-name { font-weight: 600; font-size: $font-size-base * 1.125; color: $primary; }
-@media (prefers-reduced-motion: reduce) { .saved-trip-card { transition: none; } }
 
 // ---- Motion and interaction layer (2026-11-26). Durations come from tokens; all of it
 // switches off under prefers-reduced-motion at the end of this block.
-$app-ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
 $app-motion-reveal: 420ms;
 $app-motion-stagger: 70ms;
 
@@ -185,9 +187,6 @@ $app-motion-stagger: 70ms;
 .budget-meter-marker { position: absolute; top: -2px; bottom: -2px; left: var(--marker); width: 2px; background: $body-color; }
 .budget-meter-caption { font-size: $font-size-base * 0.875; color: $app-muted; margin: $app-space * 2 0 0; }
 
-.verdict { padding: $app-space $app-space * 3; border-radius: 999px; font-size: $font-size-base * 0.875; }
-.verdict-within { background: rgba($success, 0.1); }
-.verdict-over { background: rgba($danger, 0.1); }
 
 #trip-compare-table tbody tr { transition: background-color $app-motion-short ease; }
 #trip-compare-table tbody tr.is-linked > * { background: rgba($primary, 0.07); }
@@ -208,10 +207,9 @@ $app-motion-stagger: 70ms;
 .trip-itinerary li::after { content: ""; position: absolute; left: calc(0.3125rem - 1px); top: $app-space * 11; bottom: -$app-space * 2; width: 2px; background: rgba($primary, 0.2); }
 .trip-itinerary li:last-child::after { display: none; }
 
-.saved-trip-card { align-items: center; flex-wrap: nowrap; transition: border-color $app-motion-short ease, transform $app-motion-short $app-ease-out, box-shadow $app-motion-short ease; }
-.saved-trip-card:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba($body-color, 0.08); }
 .saved-trip-avatar { flex: none; width: 2.75rem; height: 2.75rem; border-radius: $border-radius; display: grid; place-items: center; background: rgba($primary, 0.1); color: $primary; font-weight: 700; font-size: 1.25rem; }
-.saved-trip-main { flex: 1; min-width: 0; }
+.saved-trip-main { flex: 1 1 12rem; min-width: 0; }
+.saved-trip-total, .report-card > .btn { margin-inline-start: auto; }
 .saved-trip-total { align-items: flex-end; text-align: end; gap: $app-space; }
 
 .btn { transition: transform $app-motion-short ease, background-color $app-motion-short ease, box-shadow $app-motion-short ease; }

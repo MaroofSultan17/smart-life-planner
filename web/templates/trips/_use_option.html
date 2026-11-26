@@ -8,5 +8,5 @@
   <input type="hidden" name="travellers" value="{{ option.travellers }}">
   <input type="hidden" name="days" value="{{ option.days }}">
   <input type="hidden" name="budget" value="{{ form.budget.value }}">
-  <button class="btn btn-sm btn-outline-primary text-nowrap" type="submit">{% if number %}Use option {{ number }}{% else %}Preview the cheapest option{% endif %}</button>
+  <button class="btn btn-sm btn-outline-primary{% if number %} text-nowrap{% endif %}" type="submit">{% if number %}Use option {{ number }}{% else %}Preview the cheapest option{% endif %}</button>
 </form>
