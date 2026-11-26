@@ -1,0 +1,17 @@
+{
+  "name": "smart-life-planner",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build-assets.mjs",
+    "check": "node --check tools/build-assets.mjs && npm run build"
+  },
+  "dependencies": {
+    "bootstrap": "5.3.9",
+    "@fontsource-variable/source-sans-3": "5.3.1"
+  },
+  "devDependencies": {
+    "sass": "1.108.2"
+  }
+}

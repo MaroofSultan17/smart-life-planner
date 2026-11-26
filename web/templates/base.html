@@ -1,0 +1,26 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Smart Life Planner{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'build/mark.svg' %}">
+  <link rel="stylesheet" href="{% static 'build/app.css' %}">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="border-bottom">
+    <div class="container py-3">
+      <a class="brand-link" href="{% url 'home' %}">
+        {% include "includes/brand_mark.html" %}
+        <span>Smart Life Planner</span>
+      </a>
+    </div>
+  </header>
+  <main id="main-content" class="container py-5" tabindex="-1">
+    {% block content %}{% endblock %}
+  </main>
+  <script src="{% static 'build/bootstrap.bundle.min.js' %}" defer></script>
+</body>
+</html>

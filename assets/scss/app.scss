@@ -1,0 +1,46 @@
+@import "bootstrap/scss/functions";
+@import "tokens";
+@import "bootstrap/scss/bootstrap";
+
+@font-face {
+  font-family: "Source Sans 3";
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url("./source-sans-3-latin-wght-normal.woff2") format("woff2");
+}
+
+:root {
+  --app-primary: #{$primary};
+  --app-secondary: #{$secondary};
+  --app-accent: #{$app-accent};
+  --app-surface: #{$app-surface};
+  --app-text: #{$body-color};
+  --app-muted: #{$app-muted};
+  --app-control-border: #{$app-control-border};
+  --app-warning-surface: #{$app-warning-surface};
+  --app-font-family: #{$font-family-sans-serif};
+  --app-motion-duration-short: #{$app-motion-short};
+}
+.brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: $app-space * 3;
+  color: $primary;
+  text-decoration: none;
+  font-weight: 600;
+}
+.brand-mark { width: 1.75rem; height: 1.75rem; flex: none; }
+.intro-panel { max-width: 42rem; }
+.eyebrow { color: $secondary; font-weight: 600; margin-bottom: $app-space * 3; }
+h1 { font-size: clamp(1.75rem, 4vw, 2.25rem); font-weight: 700; }
+:focus-visible { outline: 2px solid $app-accent; outline-offset: 3px; }
+.skip-link { position: absolute; left: 1rem; top: -5rem; }
+.skip-link:focus { top: 0.5rem; background: $app-surface; padding: 0.5rem; z-index: 1100; }
+.btn, .form-control { min-height: $app-control-height; }
+.loading-feedback { display: inline-flex; gap: $app-space * 2; align-items: center; }
+.brand-loader { animation: pending-opacity $app-motion-short * 6 ease-in-out infinite alternate; }
+@keyframes pending-opacity { from { opacity: 0.4; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .brand-loader { animation: none; }
+}

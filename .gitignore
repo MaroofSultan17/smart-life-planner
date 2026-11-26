@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+node_modules/
+static/build/
+staticfiles/
+schema.yaml
+*.sqlite3
+.DS_Store
