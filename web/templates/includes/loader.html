@@ -1,0 +1,4 @@
+<div class="loading-feedback{% if idle %} visually-hidden{% else %} mt-3{% endif %}" role="status"{% if idle %} data-submit-status{% endif %}>
+  <span class="brand-loader" aria-hidden="true"{% if idle %} hidden data-submit-indicator{% endif %}>{% include "includes/brand_mark.html" %}</span>
+  <span{% if idle %} data-submit-message{% endif %}>{% if not idle %}{{ loading_message|default:"Please wait…" }}{% endif %}</span>
+</div>

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load trip_money %}
+{% block title %}Report preview · Smart Life Planner{% endblock %}
+{% block content %}
+<div class="trip-workspace">
+  <header class="trip-page-heading">
+    <div><a class="back-link" href="{{ trip.get_absolute_url }}">← Back to the trip</a>
+      <p class="eyebrow mt-4">Estimated Trip Plan · PDF preview</p><h1>{{ trip }}</h1>
+      <p class="text-body-secondary">The PDF uses revision {{ trip.revision }}, the version you saved on {{ trip.saved_at|date:"Y-m-d H:i" }}. It is an estimate, not a booking or payment.</p>
+    </div>
+  </header>
+  {% if error %}<div class="alert alert-warning" role="alert">{{ error }}</div>{% endif %}
+  <div class="estimate-grid">
+    <section class="estimate-panel" aria-labelledby="contents-heading" data-reveal>
+      <h2 id="contents-heading" class="h5">What the PDF contains</h2>
+      <dl class="estimate-meta report-contents">
+        <dt>Total estimate</dt><dd>{{ quote.total_minor|money:quote.currency }} ({{ quote.per_person_minor|money:quote.currency }} per person)</dd>
+        <dt>Budget check</dt><dd>{{ quote.budget_minor|money:quote.currency }} · {% include "trips/_verdict.html" %}</dd>
+        <dt>Trip</dt><dd>{{ quote.travellers }} traveller{{ quote.travellers|pluralize }} · {{ quote.days }} day{{ quote.days|pluralize }} / {{ quote.nights }} night{{ quote.nights|pluralize }} · {{ quote.tier|capfirst }}, {{ quote.transport }}, {{ quote.stay }}</dd>
+        <dt>Also included</dt><dd>Cost breakdown with the 10% emergency buffer, the day-by-day itinerary and the catalogue review date ({{ quote.as_of }}). Every page is numbered.</dd>
+      </dl>
+      <form method="post" action="{% url 'reports:trip_generate' trip.pk %}">
+        {% csrf_token %}<button class="btn btn-primary" type="submit">{% if current %}Download PDF again{% else %}Download PDF{% endif %} <span aria-hidden="true">↓</span></button>
+      </form>
+    </section>
+    <section class="estimate-panel" aria-labelledby="history-heading" data-reveal style="--i: 1">
+      <h2 id="history-heading" class="h5">Earlier PDFs of this trip</h2>
+      {% if reports %}
+      <ul class="report-history">{% for report in reports %}<li><span>Revision {{ report.source_revision }} · {{ report.generated_at|date:"Y-m-d H:i" }}{% if report.source_revision != trip.revision %} <span class="text-body-secondary">(older version)</span>{% endif %}</span><a href="{{ report.get_download_url }}">Download</a></li>{% endfor %}</ul>
+      <p class="form-text">Older PDFs keep the figures they were made with.</p>
+      {% else %}<p class="text-body-secondary mb-0">None yet. Your first download creates one.</p>{% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

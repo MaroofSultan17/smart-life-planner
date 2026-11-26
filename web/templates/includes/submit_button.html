@@ -1,0 +1,7 @@
+<button class="btn btn-primary account-submit" type="submit"{% if unavailable %} disabled data-unavailable{% endif %}>
+  <span class="submit-content">
+    <span class="submit-loader" hidden aria-hidden="true" data-button-loader>{% include "includes/brand_mark.html" %}</span>
+    <span data-submit-label>{{ submit_label }}</span>
+  </span>
+  <span aria-hidden="true" data-submit-arrow>→</span>
+</button>

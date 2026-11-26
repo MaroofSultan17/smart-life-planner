@@ -1,0 +1,226 @@
+@import "bootstrap/scss/functions";
+@import "tokens";
+@import "bootstrap/scss/bootstrap";
+$app-ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+@font-face {
+  font-family: "Source Sans 3";
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url("./source-sans-3-latin-wght-normal.woff2") format("woff2");
+}
+
+:root {
+  --app-primary: #{$primary};
+  --app-secondary: #{$secondary};
+  --app-accent: #{$app-accent};
+  --app-surface: #{$app-surface};
+  --app-text: #{$body-color};
+  --app-muted: #{$app-muted};
+  --app-control-border: #{$app-control-border};
+  --app-warning-surface: #{$app-warning-surface};
+  --app-font-family: #{$font-family-sans-serif};
+  --app-motion-duration-short: #{$app-motion-short};
+  --app-motion-duration-route: #{$app-motion-route};
+  --app-motion-duration-loader: #{$app-motion-loader};
+}
+.brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: $app-space * 3;
+  color: $primary;
+  text-decoration: none;
+  font-weight: 600;
+}
+.brand-mark { width: 1.75rem; height: 1.75rem; flex: none; }
+.intro-panel { max-width: 42rem; }
+.account-panel { max-width: $app-account-width; margin-inline: auto; width: 100%; }
+.auth-layout {
+  max-width: $app-auth-layout-width;
+  margin-inline: auto;
+  display: grid;
+  gap: $app-space * 12;
+  align-items: center;
+}
+.auth-card {
+  background: $app-surface;
+  border: 1px solid $border-color;
+  border-radius: $border-radius-lg;
+  padding: $app-space * 6;
+}
+.auth-story { display: none; }
+.auth-story h2 { font-size: $font-size-base * 2.25; font-weight: 700; line-height: 1.2; text-wrap: balance; }
+.auth-story > p:not(.eyebrow) { color: $app-muted; max-width: 25rem; }
+.auth-caption { font-size: $font-size-base * 0.875; }
+.auth-route { width: 100%; max-width: 20rem; margin-block: $app-space * 8; color: $primary; }
+.route-landscape { stroke: $border-color; stroke-width: 1.5; }
+.route-line { stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: route-draw $app-motion-route ease-out; }
+.auth-route circle { fill: $body-bg; stroke: currentColor; stroke-width: 2; }
+.password-field { position: relative; }
+.password-field .form-control { padding-inline-end: $app-control-height + $app-space * 2; }
+.password-toggle {
+  position: absolute;
+  inset-inline-end: $app-space;
+  top: 50%;
+  transform: translateY(-50%);
+  width: $app-control-height;
+  min-height: $app-control-height;
+  border: 0;
+  border-radius: $border-radius;
+  color: $app-muted;
+  background: transparent;
+}
+.password-toggle[hidden] { display: none; }
+.password-toggle:hover { color: $primary; background: $body-bg; }
+.password-toggle { transition: color $app-motion-short ease, background-color $app-motion-short ease; }
+.password-toggle svg { width: 1.25rem; height: 1.25rem; }
+.eye-slash { opacity: 0; }
+.password-toggle[aria-pressed="true"] .eye-slash { opacity: 1; }
+.form-control[aria-invalid="true"] { border-color: $danger; }
+.form-control[aria-invalid="true"]:focus { box-shadow: 0 0 0 $app-space rgba($danger, 0.2); }
+.field-error { color: $danger; font-size: $font-size-base * 0.875; margin-top: $app-space * 2; }
+.field-error p { margin: 0; }
+.field-error:not(:empty), .alert[role="status"] { animation: feedback-appear $app-motion-short ease-out; }
+.field-error:empty, [data-client-errors]:empty { display: none; }
+.btn.account-submit { justify-content: space-between; gap: $app-space * 3; }
+.auth-card .account-submit { display: flex; width: 100%; }
+.submit-content { display: inline-flex; align-items: center; gap: $app-space * 3; }
+.submit-loader { display: inline-flex; }
+.submit-loader[hidden] { display: none; }
+.submit-loader .brand-mark { width: 1.25rem; height: 1.25rem; }
+.account-submit [data-submit-arrow] { transition: transform $app-motion-short ease; }
+.account-submit:hover:not(:disabled) [data-submit-arrow] { transform: translateX($app-space); }
+.account-submit:disabled:not([data-unavailable]) { opacity: 1; }
+.submit-loader .brand-route { stroke-dasharray: 1; animation: pending-route $app-motion-loader ease-in-out infinite; }
+.submit-loader .brand-checkpoint { animation: checkpoint-pulse $app-motion-loader ease-in-out infinite; }
+.submit-loader .brand-checkpoint:last-child { animation-delay: $app-motion-loader * 0.5; }
+.trip-empty-state { background: $app-surface; border: 1px solid $border-color; border-radius: $border-radius-lg; padding: $app-space * 10 $app-space * 6; text-align: center; }
+.empty-state-mark { display: inline-flex; color: $primary; padding: $app-space * 4; margin-bottom: $app-space * 6; background: $body-bg; border-radius: $border-radius-lg; }
+.trip-workspace { max-width: $app-workspace-width; margin-inline: auto; }
+.trip-page-heading { display: flex; flex-wrap: wrap; gap: $app-space * 4; justify-content: space-between; align-items: center; margin-bottom: $app-space * 8; }
+.trip-page-heading p:last-child { max-width: 42rem; margin-bottom: 0; }
+.back-link { font-size: $font-size-base * 0.875; }
+.estimate-tag { color: $primary; background: $app-surface; border: 1px solid $border-color; border-radius: $border-radius; padding: $app-space * 2 $app-space * 4; font-weight: 600; }
+.trip-form-panel, .estimate-panel, .estimate-summary { background: $app-surface; border: 1px solid $border-color; border-radius: $border-radius-lg; padding: $app-space * 6; min-width: 0; }
+.catalogue-notice { background: $app-warning-surface; color: $warning; border-radius: $border-radius-lg; padding: $app-space * 6; margin-bottom: $app-space * 6; }
+.section-heading { display: flex; gap: $app-space * 4; margin-bottom: $app-space * 6; align-items: start; }
+.section-heading h2, .estimate-panel h3 { font-size: $font-size-base * 1.25; font-weight: 600; }
+.section-heading p { color: $app-muted; margin-bottom: 0; }
+.section-number { color: $primary; font-weight: 600; padding-top: $app-space; font-variant-numeric: tabular-nums; }
+.trip-field-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: $app-space * 6; }
+.trip-form-footer { margin-top: $app-space * 8; display: flex; flex-wrap: wrap; align-items: center; gap: $app-space * 4; justify-content: space-between; }
+.trip-form-footer p { margin: 0; font-size: $font-size-base * 0.875; }
+.estimate-summary { display: flex; gap: $app-space * 6; flex-wrap: wrap; justify-content: space-between; border-top: $app-space solid $primary; margin-bottom: $app-space * 6; }
+.estimate-total { font-size: clamp(1.75rem, 5vw, 2.25rem); font-weight: 700; color: $primary; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.estimate-meta { margin-bottom: 0; font-size: $font-size-base * 0.875; }
+.estimate-meta dt { color: $app-muted; font-weight: 400; }.estimate-meta dd { font-weight: 600; }
+.estimate-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: $app-space * 6; }
+.cost-unit { display: block; font-weight: 400; font-size: $font-size-base * 0.875; color: $app-muted; }
+.money-value { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.trip-chart { position: relative; height: 20rem; }
+.trip-itinerary { list-style: none; padding: 0; margin: 0; }
+.trip-itinerary li { display: flex; gap: $app-space * 6; padding-block: $app-space * 5; border-bottom: 1px solid $border-color; }
+.trip-itinerary li:last-child { border-bottom: 0; padding-bottom: 0; }
+.itinerary-day { color: $primary; font-weight: 600; white-space: nowrap; }
+.trip-itinerary h4 { font-size: $font-size-base; font-weight: 600; }.trip-itinerary p { margin-bottom: 0; color: $app-muted; }
+@media (min-width: 48rem) { .trip-field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 62rem) { .estimate-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
+@media (min-width: 62rem) {
+  .auth-layout { grid-template-columns: 1fr 1fr; }
+  .auth-story { display: block; }
+  .auth-card { padding: $app-space * 10; }
+}
+.eyebrow { color: $secondary; font-weight: 600; margin-bottom: $app-space * 3; }
+h1 { font-size: clamp(1.75rem, 4vw, 2.25rem); font-weight: 700; }
+:focus-visible { outline: 2px solid $app-accent; outline-offset: 3px; }
+.skip-link { position: absolute; left: 1rem; top: -5rem; }
+.skip-link:focus { top: 0.5rem; background: $app-surface; padding: 0.5rem; z-index: 1100; }
+.btn, .form-control { min-height: $app-control-height; }
+// Bootstrap .btn is inline-block, so min-height alone leaves the label at the top.
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: $app-space * 2; }
+.btn-sm { min-height: $app-control-height * 0.8; }
+.loading-feedback { display: inline-flex; gap: $app-space * 2; align-items: center; }
+@keyframes route-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes pending-route { 0% { stroke-dashoffset: 1; } 60% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -1; } }
+@keyframes checkpoint-pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+@keyframes feedback-appear { from { opacity: 0.9; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .route-line, .submit-loader .brand-route, .submit-loader .brand-checkpoint,
+  .field-error:not(:empty), .alert[role="status"] { animation: none; }
+  .route-line, .submit-loader .brand-route { stroke-dashoffset: 0; }
+  .account-submit [data-submit-arrow], .password-toggle { transition: none; }
+  .account-submit:hover:not(:disabled) [data-submit-arrow] { transform: none; }
+}
+.verdict { display: inline-block; font-weight: 600; padding: $app-space $app-space * 3; border-radius: 999px; font-size: $font-size-base * 0.875; }
+.verdict-within { color: $success; background: rgba($success, 0.1); }
+.verdict-over { color: $danger; background: rgba($danger, 0.1); }
+.funding-note { background: $app-warning-surface; color: $warning; border-radius: $border-radius; padding: $app-space * 4; margin-bottom: $app-space * 6; }
+.change-list { list-style: none; padding: 0; margin: 0; font-size: $font-size-base * 0.875; }
+.saved-trip-list { list-style: none; padding: 0; margin: 0; display: grid; gap: $app-space * 3; }
+.saved-trip-card { display: flex; flex-wrap: wrap; justify-content: space-between; gap: $app-space * 4; background: $app-surface; border: 1px solid $border-color; border-radius: $border-radius-lg; padding: $app-space * 5 $app-space * 6; color: inherit; text-decoration: none; align-items: center; transition: border-color $app-motion-short ease, transform $app-motion-short $app-ease-out, box-shadow $app-motion-short ease; }
+.saved-trip-card:hover { border-color: $primary; transform: translateY(-2px); box-shadow: 0 12px 28px rgba($body-color, 0.08); }
+.saved-trip-card > span { display: flex; flex-direction: column; }
+.saved-trip-name { font-weight: 600; font-size: $font-size-base * 1.125; color: $primary; }
+
+// ---- Motion and interaction layer (2026-11-26). Durations come from tokens; all of it
+// switches off under prefers-reduced-motion at the end of this block.
+$app-motion-reveal: 420ms;
+$app-motion-stagger: 70ms;
+
+.site-header { position: sticky; top: 0; z-index: 1020; background: rgba($body-bg, 0.86); backdrop-filter: saturate(1.4) blur(10px); transition: box-shadow $app-motion-short ease, border-color $app-motion-short ease; }
+.site-header.is-scrolled { box-shadow: 0 6px 24px rgba($body-color, 0.08); }
+.main-nav a:not(.btn) { color: $body-color; text-decoration: none; padding: $app-space * 2 $app-space * 3; border-radius: 999px; transition: background-color $app-motion-short ease, color $app-motion-short ease; }
+.main-nav a:not(.btn):hover { background: rgba($primary, 0.08); color: $primary; }
+.main-nav a[aria-current="page"] { background: $primary; color: $white; }
+
+[data-reveal] { animation: reveal-up $app-motion-reveal $app-ease-out both; animation-delay: calc(var(--i, 0) * #{$app-motion-stagger}); }
+@keyframes reveal-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+.estimate-panel, .estimate-summary, .trip-form-panel { transition: box-shadow $app-motion-short ease, border-color $app-motion-short ease; }
+.estimate-panel:hover { box-shadow: 0 10px 30px rgba($body-color, 0.06); }
+
+.budget-meter { margin-top: $app-space * 4; max-width: 26rem; }
+.budget-meter-track { position: relative; height: 0.625rem; border-radius: 999px; background: rgba($primary, 0.12); overflow: hidden; }
+.budget-meter-fill { position: absolute; inset: 0; transform-origin: left center; transform: scaleX(var(--fill, 0)); border-radius: inherit; background: linear-gradient(90deg, $primary, lighten($primary, 12%)); }
+.budget-meter.is-over .budget-meter-fill { background: linear-gradient(90deg, $primary 0, $primary var(--marker-at, 100%), $danger var(--marker-at, 100%)); }
+.budget-meter-marker { position: absolute; top: -2px; bottom: -2px; left: var(--marker); width: 2px; background: $body-color; }
+.budget-meter-caption { font-size: $font-size-base * 0.875; color: $app-muted; margin: $app-space * 2 0 0; }
+
+
+#trip-compare-table tbody tr { transition: background-color $app-motion-short ease; }
+#trip-compare-table tbody tr.is-linked > * { background: rgba($primary, 0.07); }
+.save-panel { border-left: $app-space solid $primary; }
+
+.trip-summary { font-weight: 600; color: $primary; }
+.trip-summary:empty { display: none; }
+.number-stepper { display: flex; align-items: stretch; gap: $app-space * 2; }
+.number-stepper .form-control { text-align: center; font-variant-numeric: tabular-nums; }
+.stepper-button { width: $app-control-height; flex: none; border-radius: $border-radius; border: 1px solid $app-control-border; background: $app-surface; color: $primary; font-size: 1.25rem; line-height: 1; transition: background-color $app-motion-short ease, transform $app-motion-short ease; }
+.stepper-button:hover:not(:disabled) { background: rgba($primary, 0.08); }
+.stepper-button:active:not(:disabled) { transform: scale(0.94); }
+.stepper-button:disabled { opacity: 0.45; }
+
+.trip-itinerary { position: relative; }
+.trip-itinerary li { position: relative; padding-inline-start: $app-space * 6; }
+.trip-itinerary li::before { content: ""; position: absolute; left: 0; top: $app-space * 7; width: 0.625rem; height: 0.625rem; border-radius: 50%; background: $primary; box-shadow: 0 0 0 4px rgba($primary, 0.15); }
+.trip-itinerary li::after { content: ""; position: absolute; left: calc(0.3125rem - 1px); top: $app-space * 11; bottom: -$app-space * 2; width: 2px; background: rgba($primary, 0.2); }
+.trip-itinerary li:last-child::after { display: none; }
+
+.saved-trip-avatar { flex: none; width: 2.75rem; height: 2.75rem; border-radius: $border-radius; display: grid; place-items: center; background: rgba($primary, 0.1); color: $primary; font-weight: 700; font-size: 1.25rem; }
+.saved-trip-main { flex: 1 1 12rem; min-width: 0; }
+.saved-trip-total, .report-card > .btn { margin-inline-start: auto; }
+.saved-trip-total { align-items: flex-end; text-align: end; gap: $app-space; }
+
+.btn { transition: transform $app-motion-short ease, background-color $app-motion-short ease, box-shadow $app-motion-short ease; }
+.btn:active:not(:disabled) { transform: scale(0.98); }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] { animation: none; }
+  .site-header, .main-nav a, .estimate-panel, .saved-trip-card, .stepper-button, .btn, #trip-compare-table tbody tr { transition: none; }
+  .saved-trip-card:hover, .stepper-button:active, .btn:active { transform: none; }
+}
+.report-card .saved-trip-avatar { font-size: 0.75rem; letter-spacing: 0.04em; }
+.report-history { list-style: none; padding: 0; margin: 0; }
+.report-history li { display: flex; justify-content: space-between; gap: $app-space * 4; padding-block: $app-space * 3; border-bottom: 1px solid $border-color; }
+.report-contents dd { margin-bottom: $app-space * 3; }

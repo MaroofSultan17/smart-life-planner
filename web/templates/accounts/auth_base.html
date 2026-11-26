@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="auth-layout">
+  <aside class="auth-story" aria-label="Welcome to Smart Life Planner">
+    <p class="eyebrow">A little planning goes a long way</p>
+    <h2>Your next trip<br>starts here.</h2>
+    <p>A place to turn your travel ideas into a clear plan. Start with an account of your own.</p>
+    <svg class="auth-route" viewBox="0 0 320 160" fill="none" aria-hidden="true" focusable="false">
+      <path class="route-landscape" d="m12 136 65-71 47 42 76-88 108 117"/>
+      <path class="route-line" pathLength="1" d="M26 128h73c34 0 16-66 51-66h24c30 0 14 52 46 52h73"/>
+      <circle cx="26" cy="128" r="5"/><circle cx="160" cy="62" r="5"/><circle cx="293" cy="114" r="5"/>
+    </svg>
+    <p class="auth-caption">Your account. Your plans. Your pace.</p>
+  </aside>
+  <section class="account-panel auth-card" aria-labelledby="page-title">
+    {% block account_content %}{% endblock %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% load trip_money %}
+      <div class="estimate-summary" data-reveal style="--i: 0">
+      <div><p class="eyebrow">{{ eyebrow }}</p><h2 id="estimate-heading" tabindex="-1">{{ quote.destination.name }}</h2>
+        <p class="text-body-secondary">From {{ quote.departure_city }} · {{ quote.days }} day{{ quote.days|pluralize }} · {{ quote.nights }} night{{ quote.nights|pluralize }} · {{ quote.travellers }} traveller{{ quote.travellers|pluralize }}</p>
+        <p class="estimate-total">{{ quote.total_minor|money:quote.currency }}</p>
+        <p>{{ quote.per_person_minor|money:quote.currency }} per person <span class="text-body-secondary">(rounded up)</span></p>
+        {% budget_meter quote.total_minor quote.budget_minor as meter %}
+        <div class="budget-meter{% if meter.over %} is-over{% endif %}" data-budget-meter style="--fill: {{ meter.fill|stringformat:'.4f' }}{% if meter.marker %}; --marker-at: {{ meter.marker }}%{% endif %}">
+          <div class="budget-meter-track" aria-hidden="true">
+            <span class="budget-meter-fill"></span>
+            {% if meter.marker %}<span class="budget-meter-marker" style="--marker: {{ meter.marker }}%"></span>{% endif %}
+          </div>
+          <p class="budget-meter-caption">{% if meter.over %}Your budget covers {{ meter.marker|floatformat:0 }}% of this estimate.{% else %}This estimate uses {% widthratio quote.total_minor quote.budget_minor 100 %}% of your budget.{% endif %}</p>
+        </div>
+      </div>
+      <dl class="estimate-meta"><dt>Budget entered</dt><dd>{{ quote.budget_minor|money:quote.currency }}</dd>
+        <dt>Budget check</dt><dd>{% include "trips/_verdict.html" %}</dd>
+        <dt>Cost tier / transport / stay</dt><dd>{{ quote.tier|capfirst }} / {{ quote.transport|capfirst }} / {{ quote.stay|capfirst }}</dd>
+        <dt>Rates reviewed</dt><dd>{{ quote.as_of }}</dd>
+        <dt>Rooms</dt><dd>{{ quote.rooms }}{% if not quote.nights %} — no overnight stay{% endif %}</dd>
+      </dl>
+    </div>
+    <div class="estimate-grid" data-reveal style="--i: 1">
+      <section class="estimate-panel" aria-labelledby="breakdown-heading"><h3 id="breakdown-heading">Cost breakdown</h3>
+        <div class="table-responsive"><table id="trip-cost-table" class="table align-middle">
+          <caption>Estimated PKR costs, including a 10% emergency buffer. Exact amounts are shown below.</caption>
+          <thead><tr><th scope="col">Item</th><th scope="col">Quantity</th><th scope="col">Unit estimate</th><th scope="col" class="text-end">Amount</th></tr></thead>
+          <tbody>{% for line in quote.lines %}<tr><th scope="row">{{ line.label }}<span class="cost-unit">{{ line.unit }}</span></th><td>{{ line.quantity }}</td><td>{% if line.unit_amount_minor is not None %}{{ line.unit_amount_minor|money:quote.currency }}{% else %}Not required{% endif %}</td><td class="text-end money-value">{{ line.amount_minor|money:quote.currency }}</td></tr>{% endfor %}</tbody>
+          <tfoot><tr><th scope="row" colspan="3">Subtotal</th><td class="text-end money-value">{{ quote.subtotal_minor|money:quote.currency }}</td></tr>
+            <tr><th scope="row" colspan="3">Emergency buffer · 10%</th><td class="text-end money-value">{{ quote.emergency_minor|money:quote.currency }}</td></tr>
+            <tr class="fw-bold"><th scope="row" colspan="3">Estimated total</th><td class="text-end money-value">{{ quote.total_minor|money:quote.currency }}</td></tr></tfoot>
+        </table></div>
+        <p class="form-text">Per-person rounding is for display. It does not change the total or split a payment.</p>
+      </section>
+      <section class="estimate-panel" aria-labelledby="chart-heading"><h3 id="chart-heading">Where the estimate goes</h3>
+        <div class="trip-chart"><canvas id="trip-cost-chart" role="img" aria-label="Estimated cost by category in PKR" aria-describedby="trip-cost-table">Use the cost breakdown table for exact values.</canvas></div>
+        <p class="text-body-secondary small">The chart uses the same costs as the table, including the emergency buffer.</p>
+      </section>
+    </div>

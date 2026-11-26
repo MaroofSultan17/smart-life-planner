@@ -1,0 +1,47 @@
+{% load trip_money %}
+<section class="estimate-panel mt-4" aria-labelledby="alternatives-heading" data-alternatives data-reveal style="--i: 3">
+  <h3 id="alternatives-heading">Budget check and alternatives</h3>
+  {% if verdict == "over" %}
+    <p><strong>{% include "trips/_verdict.html" %}</strong> by {{ search.difference_minor|money:quote.currency }}.
+    {% if search.emergency_pushes_over %}The costs fit, but the 10% emergency buffer takes the total over your budget.{% endif %}</p>
+  {% else %}
+    <p><strong>{% include "trips/_verdict.html" %}</strong>{% if verdict == "within" %} with {{ search.difference_minor|money:quote.currency }} left{% endif %}.</p>
+  {% endif %}
+
+  {% if search.funding %}
+  <div class="funding-note" role="note">
+    <h4 class="h6">Funding suggestion, not a fitting option</h4>
+    <p class="mb-0">To keep this plan as it is, you need a budget of at least {{ search.funding.minimum_budget_minor|money:quote.currency }}, which is {{ search.funding.extra_minor|money:quote.currency }} more.</p>
+  </div>
+  {% endif %}
+
+  {% if alternatives %}
+  <p class="text-body-secondary">{{ alternatives|length }} option{{ alternatives|length|pluralize }} that fit your original budget of {{ quote.budget_minor|money:quote.currency }}, best match first. Each is fully recalculated from catalogue estimates.</p>
+  <div class="estimate-grid">
+    <div class="table-responsive"><table id="trip-compare-table" class="table align-middle">
+      <caption>This plan compared with fitting alternatives, in PKR.</caption>
+      <thead><tr><th scope="col">Option</th><th scope="col">What changes</th><th scope="col" class="text-end">Total</th><th scope="col" class="text-end">Left from budget</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+      <tbody>
+        <tr data-chart-index="1"><th scope="row">This plan</th><td>{{ quote.destination.name }}, as entered</td><td class="text-end money-value">{{ quote.total_minor|money:quote.currency }}</td><td class="text-end money-value">{% if verdict == "over" %}−{% endif %}{{ search.difference_minor|money:quote.currency }}</td><td></td></tr>
+        {% for alt in alternatives %}
+        <tr data-chart-index="{{ forloop.counter|add:1 }}"><th scope="row">Option {{ forloop.counter }}<span class="cost-unit">{{ alt.family_label }}</span></th>
+          <td><ul class="change-list">{% for change in alt.changes %}<li>{{ change }}</li>{% endfor %}</ul></td>
+          <td class="text-end money-value">{{ alt.quote.total_minor|money:quote.currency }}<span class="cost-unit">incl. {{ alt.quote.emergency_minor|money:quote.currency }} emergency</span></td>
+          <td class="text-end money-value">{{ alt.remaining_minor|money:quote.currency }}</td>
+          <td>{% include "trips/_use_option.html" with option=alt.quote number=forloop.counter %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+    <div><div class="trip-chart"><canvas id="trip-compare-chart" role="img" aria-label="Your budget, this plan and alternative totals in PKR" aria-describedby="trip-compare-table">Use the comparison table for exact values.</canvas></div>
+      <p class="text-body-secondary small">Bars start at zero. The first bar is your budget.</p></div>
+  </div>
+  <p class="form-text">Using an option only fills in a new preview. Nothing is saved until you choose {% if trip %}Save changes{% else %}Save trip{% endif %}.</p>
+  {% elif cheapest %}
+  <p>No option fits this budget. Cheapest among available estimates from {{ quote.departure_city }}: {{ cheapest.destination.name }}, 1 traveller, 1 day, {{ cheapest.tier }} / {{ cheapest.transport }}, at {{ cheapest.total_minor|money:quote.currency }}.</p>
+  {% include "trips/_use_option.html" with option=cheapest %}
+  {% elif verdict == "over" %}
+  <p class="mb-0">No option from the available estimates fits this budget, and no smaller estimate could be priced from {{ quote.departure_city }}.</p>
+  {% else %}
+  <p class="text-body-secondary mb-0">No cheaper option from the available estimates matched this plan.</p>
+  {% endif %}
+</section>

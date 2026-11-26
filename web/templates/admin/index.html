@@ -1,0 +1,99 @@
+{% extends "admin/base.html" %}
+{% load i18n unfold %}
+{% block title %}Dashboard | {{ site_title }}{% endblock %}
+{% block branding %}{% include "unfold/helpers/site_branding.html" %}{% endblock %}
+{% block content %}
+<div class="sl-dash">
+  <header class="sl-head">
+    <div>
+      <p class="sl-eyebrow">{{ today|date:"l, j F Y" }}</p>
+      <h1 class="sl-title">Catalogue overview</h1>
+      <p class="sl-lead">What planners can quote today. All prices are dated estimates, not supplier quotes.</p>
+    </div>
+    <nav class="sl-actions" aria-label="Quick actions">
+      {% for label, url, icon in actions %}
+        <a class="sl-action{% if forloop.first %} is-primary{% endif %}" href="{{ url }}"><span class="material-symbols-outlined" aria-hidden="true">{{ icon }}</span>{{ label }}</a>
+      {% endfor %}
+    </nav>
+  </header>
+
+  <section class="sl-tiles" aria-label="Key numbers">
+    {% for tile in tiles %}
+      <a class="sl-tile{% if tile.warn %} is-warn{% endif %}" href="{{ tile.href }}" style="--i: {{ forloop.counter0 }}">
+        <span class="sl-tile-icon material-symbols-outlined" aria-hidden="true">{{ tile.icon }}</span>
+        <span class="sl-tile-label">{{ tile.label }}</span>
+        <span class="sl-tile-value">{{ tile.value }}</span>
+        <span class="sl-tile-note">{{ tile.note }}<span class="sl-tile-arrow material-symbols-outlined" aria-hidden="true">arrow_forward</span></span>
+      </a>
+    {% endfor %}
+  </section>
+
+  <div class="sl-grid">
+    <section class="sl-panel sl-span-2" style="--i: 4" aria-labelledby="coverage-title">
+      <div class="sl-panel-head">
+        <div><h2 id="coverage-title">Where planners can go</h2><p>Priced options per destination and departure city. Darker means more choices. Select a cell to see its prices.</p></div>
+      </div>
+      {% if coverage and cities %}
+      <div class="sl-table-wrap">
+        <table class="sl-heatmap">
+          <thead><tr><th scope="col">Destination</th>{% for city in cities %}<th scope="col">From {{ city }}</th>{% endfor %}</tr></thead>
+          <tbody>
+          {% for row in coverage %}
+            <tr><th scope="row">{{ row.name }}{% if row.kind %}<span>{{ row.kind }}</span>{% endif %}</th>
+              {% for cell in row.cells %}
+                <td>{% if cell.count %}<a href="{{ cell.href }}" style="--level: {{ cell.level }}" aria-label="{{ row.name }} from {{ cell.city }}: {{ cell.count }} priced options">{{ cell.count }}</a>{% else %}<span class="sl-empty" aria-label="{{ row.name }} from {{ cell.city }}: no prices">—</span>{% endif %}</td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <p class="sl-muted">No active prices yet. Add a route price to make the planner usable.</p>
+      {% endif %}
+    </section>
+
+    <section class="sl-panel" style="--i: 5" aria-labelledby="health-title">
+      <div class="sl-panel-head"><div><h2 id="health-title">Catalogue health</h2><p>Checked on every visit.</p></div></div>
+      <ul class="sl-checks">
+        {% for check in checks %}
+          <li class="{% if check.ok %}is-ok{% else %}is-bad{% endif %}">
+            <span class="material-symbols-outlined" aria-hidden="true">{% if check.ok %}check_circle{% else %}error{% endif %}</span>
+            <div><strong>{{ check.title }}</strong><span>{{ check.detail }}</span></div>
+            <span class="visually-hidden">{% if check.ok %}Passing{% else %}Needs attention{% endif %}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="sl-panel sl-span-2" style="--i: 6" aria-labelledby="typical-title">
+      <div class="sl-panel-head"><div><h2 id="typical-title">Cheapest trip per destination</h2><p>{{ sample }}, cheapest priced option from any city, including the 10% emergency buffer. A quick way to spot a wrong price.</p></div></div>
+      {% if typical %}
+        <div class="sl-chart" style="height: {{ typical_height }}px">
+          {% component "unfold/components/chart/bar.html" with data=typical_chart options=typical_options height=typical_height %}{% endcomponent %}
+        </div>
+        <details class="sl-details"><summary>Exact amounts</summary>
+          <dl class="sl-amounts">{% for name, amount in typical %}<div><dt>{{ name }}</dt><dd>{{ amount }}</dd></div>{% endfor %}</dl>
+        </details>
+      {% else %}
+        <p class="sl-muted">Nothing to compare yet.</p>
+      {% endif %}
+    </section>
+
+    <section class="sl-panel" style="--i: 7" aria-labelledby="recent-title">
+      <div class="sl-panel-head"><div><h2 id="recent-title">Recent changes</h2><p>{% if request.user.is_superuser %}By all staff{% else %}Your own changes{% endif %}</p></div></div>
+      {% if recent %}
+        <ol class="sl-recent">
+          {% for entry in recent %}
+            <li><span class="sl-dot {% if entry.is_addition %}is-add{% elif entry.is_deletion %}is-del{% endif %}" aria-hidden="true"></span>
+              <div>{% if entry.get_admin_url and not entry.is_deletion %}<a href="{{ entry.get_admin_url }}">{{ entry.object_repr|truncatechars:48 }}</a>{% else %}{{ entry.object_repr|truncatechars:48 }}{% endif %}
+                <span>{% if entry.is_addition %}Added{% elif entry.is_deletion %}Deleted{% else %}Changed{% endif %} {{ entry.content_type.name }} · {{ entry.action_time|timesince }} ago</span></div></li>
+          {% endfor %}
+        </ol>
+      {% else %}
+        <p class="sl-muted">No admin changes yet. Edits made here show up in this list.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

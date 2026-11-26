@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% load static trip_money %}
+{% block title %}{% if trip %}Edit trip{% else %}New trip{% endif %} · Smart Life Planner{% endblock %}
+{% block content %}
+<div class="trip-workspace">
+  <header class="trip-page-heading">
+    <div>{% if trip %}<a class="back-link" href="{% url 'trips:trip_detail' trip.pk %}">← Back to saved trip</a>
+      <p class="eyebrow mt-4">Editing a saved trip</p><h1>Edit {{ trip }}</h1>{% else %}<a class="back-link" href="{% url 'trips:trip_list' %}">← Your trips</a>
+      <p class="eyebrow mt-4">A clear starting point</p><h1>Plan your next trip</h1>{% endif %}
+      <p class="text-body-secondary">Choose an available route. Get an itemized estimate and a simple day-by-day plan.</p>
+    </div><span class="estimate-tag">PKR estimates</span>
+  </header>
+  {% if unavailable %}
+    <div class="alert alert-warning" role="alert"><h2 class="h5">Prices are unavailable</h2><p>{{ unavailable }}</p><a href="{% url 'trips:trip_new' %}">Try again</a></div>
+  {% else %}
+    {% if not profiles %}
+    <div class="catalogue-notice" role="status">
+      <h2 class="h5">Route prices have not been configured yet</h2>
+      <p class="mb-0">An administrator needs to add a dated departure route and its cost estimates. Prices will appear here once configured.</p>
+      {% if request.user.is_staff and perms.trips.add_destinationrate %}<a class="btn btn-outline-primary mt-3" href="{% url 'admin:trips_destinationrate_add' %}">Add catalogue prices</a>{% endif %}
+    </div>
+    {% endif %}
+    <section class="trip-form-panel" aria-labelledby="trip-input-heading">
+      <div class="section-heading"><span class="section-number" aria-hidden="true">01</span><div><h2 id="trip-input-heading">Your trip details</h2><p>All prices are dated estimates, not bookings or live fares.</p></div></div>
+      {% include "includes/form_errors.html" %}
+      <form method="post" data-trip-form data-pending-label="Calculating estimate…">
+        {% csrf_token %}<p class="text-danger" role="alert" data-client-errors></p>
+        <div class="trip-field-grid">
+          {% for field in form %}<div>{% include "includes/form_field.html" %}</div>{% endfor %}
+        </div>
+        <div class="trip-form-footer"><p class="trip-summary" data-trip-summary aria-live="polite"></p><p class="text-body-secondary">Calculating saves nothing and deducts nothing from your funds.</p>
+          {% include "includes/submit_button.html" with submit_label="Calculate estimate" unavailable=catalogue_empty %}
+        </div>
+      </form>
+      {% include "includes/loader.html" with idle=True %}
+    </section>
+    {{ profiles|json_script:"trip-profiles" }}
+  {% endif %}
+  {% if notice %}<div class="alert alert-warning mt-4" role="alert">{{ notice }}</div>{% endif %}
+  {% if quote %}
+  <section class="trip-estimate mt-5" data-trip-estimate aria-labelledby="estimate-heading">
+    {% include "trips/_estimate.html" with eyebrow="Your unsaved estimate" %}
+    <section class="estimate-panel save-panel mt-4" aria-labelledby="save-heading" data-reveal style="--i: 2">
+      <h3 id="save-heading">{% if trip %}Save these changes?{% else %}Keep this plan?{% endif %}</h3>
+      <p class="text-body-secondary">Saving keeps these exact prices with your trip. Later catalogue changes will not rewrite it. Nothing is booked or deducted.</p>
+      <form method="post" action="{% if trip %}{% url 'trips:trip_update' trip.pk %}{% else %}{% url 'trips:trip_create' %}{% endif %}" data-save-form data-pending-label="Saving trip…">
+        {% csrf_token %}<p class="text-danger" role="alert" data-client-errors></p>
+        {% for field in form %}<input type="hidden" name="{{ field.html_name }}" value="{{ field.value|default_if_none:'' }}">{% endfor %}
+        <input type="hidden" name="reviewed_revision" value="{{ quote.catalogue_revision }}">
+        <input type="hidden" name="reviewed_total_minor" value="{{ quote.total_minor }}">
+        <input type="hidden" name="save_token" value="{{ save_token }}">
+        {% if trip %}<input type="hidden" name="trip_revision" value="{{ trip.revision }}">{% endif %}
+        <div class="d-flex flex-wrap gap-3 align-items-center">
+          {% include "includes/submit_button.html" with submit_label=trip|yesno:"Save changes,Save trip" %}
+          {% if trip %}<a class="btn btn-outline-secondary" href="{% url 'trips:trip_detail' trip.pk %}">Cancel</a>{% endif %}
+        </div>
+      </form>
+      {% include "includes/loader.html" with idle=True %}
+    </section>
+    {% include "trips/_alternatives.html" %}
+    {% include "trips/_itinerary.html" %}
+    <p class="form-text mt-3">This preview has not been saved{% if trip %}; your saved trip and its PDF are unchanged. Save changes first to download a PDF of them{% endif %}. Changing or leaving this page does not create a trip.</p>
+    {{ chart_data|json_script:"trip-chart-data" }}
+    {{ compare_data|json_script:"trip-compare-data" }}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'build/trips.js' %}?v={{ asset_version }}" defer></script>{% endblock %}

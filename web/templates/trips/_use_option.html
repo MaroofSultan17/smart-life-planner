@@ -1,0 +1,12 @@
+<form method="post" action="{% if trip %}{% url 'trips:trip_edit' trip.pk %}{% else %}{% url 'trips:trip_new' %}{% endif %}">
+  {% csrf_token %}
+  <input type="hidden" name="destination" value="{{ option.destination.id }}">
+  <input type="hidden" name="departure_city" value="{{ option.departure_city }}">
+  <input type="hidden" name="tier" value="{{ option.tier }}">
+  <input type="hidden" name="transport" value="{{ option.transport }}">
+  <input type="hidden" name="stay" value="{{ option.stay }}">
+  <input type="hidden" name="travellers" value="{{ option.travellers }}">
+  <input type="hidden" name="days" value="{{ option.days }}">
+  <input type="hidden" name="budget" value="{{ form.budget.value }}">
+  <button class="btn btn-sm btn-outline-primary{% if number %} text-nowrap{% endif %}" type="submit">{% if number %}Use option {{ number }}{% else %}Preview the cheapest option{% endif %}</button>
+</form>

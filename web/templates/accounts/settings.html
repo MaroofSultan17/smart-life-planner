@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Settings · Smart Life Planner{% endblock %}
+{% block content %}
+<section class="account-panel auth-card" aria-labelledby="page-title">
+  <h1 id="page-title">Settings</h1>
+  <dl class="mt-4 mb-4">
+    <dt>Email</dt><dd class="text-break">{{ request.user.email }}</dd>
+  </dl>
+  <a class="btn btn-outline-primary" href="{% url 'accounts:password_change' %}">Change password</a>
+</section>
+{% endblock %}

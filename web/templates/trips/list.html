@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load static trip_money %}
+{% block title %}Trips · Smart Life Planner{% endblock %}
+{% block content %}
+<section aria-labelledby="page-title">
+  <p class="eyebrow">Your travel plans</p>
+  <div class="trip-page-heading"><h1 id="page-title">Trips</h1><a class="btn btn-primary" href="{% url 'trips:trip_new' %}">New trip <span aria-hidden="true">→</span></a></div>
+  {% if page.object_list %}
+  <ul class="saved-trip-list">
+    {% for trip in page %}
+    <li data-reveal style="--i: {{ forloop.counter0 }}"><a class="saved-trip-card" href="{{ trip.get_absolute_url }}">
+      <span class="saved-trip-avatar" aria-hidden="true">{{ trip.estimate_snapshot.destination.name|first }}</span><span class="saved-trip-main"><span class="saved-trip-name">{{ trip }}</span>
+        <span class="text-body-secondary">{{ trip.days }} day{{ trip.days|pluralize }} · {{ trip.travellers }} traveller{{ trip.travellers|pluralize }} · saved {{ trip.saved_at|date:"Y-m-d" }}</span></span>
+      <span class="saved-trip-total"><span class="money-value fw-semibold">{{ trip.estimate_snapshot.total_minor|money:trip.currency }}</span>
+        {% include "trips/_verdict.html" with verdict=trip.verdict %}</span>
+    </a></li>
+    {% endfor %}
+  </ul>
+  {% if page.has_other_pages %}
+  <nav class="mt-4" aria-label="Trip pages"><ul class="pagination">
+    {% if page.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page.previous_page_number }}">Previous</a></li>{% endif %}
+    <li class="page-item disabled"><span class="page-link">Page {{ page.number }} of {{ page.paginator.num_pages }}</span></li>
+    {% if page.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page.next_page_number }}">Next</a></li>{% endif %}
+  </ul></nav>
+  {% endif %}
+  {% else %}
+  <div class="trip-empty-state mt-4">
+    <span class="empty-state-mark" aria-hidden="true">{% include "includes/brand_mark.html" %}</span>
+    <h2 class="h5">No saved trips yet</h2>
+    <p class="text-body-secondary">Start with a route, your travellers and a budget. Calculate a draft estimate before making plans.</p>
+    <a href="{% url 'trips:trip_new' %}">Plan a trip <span aria-hidden="true">→</span></a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'build/trips.js' %}?v={{ asset_version }}" defer></script>{% endblock %}

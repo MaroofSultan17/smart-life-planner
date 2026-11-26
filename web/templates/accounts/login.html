@@ -1,0 +1,9 @@
+{% extends "accounts/auth_base.html" %}
+{% block title %}Log in · Smart Life Planner{% endblock %}
+{% block account_content %}
+  <p class="eyebrow">Your account</p>
+  <h1 id="page-title">Welcome back</h1>
+  <p class="text-body-secondary mb-4">Log in to your trip plans.</p>
+  {% include "accounts/form.html" with submit_label="Log in" pending_label="Signing in…" %}
+  <p class="mt-4 mb-0">New here? <a href="{% url 'accounts:signup' %}">Create an account</a></p>
+{% endblock %}

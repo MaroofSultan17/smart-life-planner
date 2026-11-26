@@ -1,0 +1,121 @@
+/* Smart Life Planner admin dashboard. Builds on Unfold's colour variables so light and dark
+   mode both work. Motion is short and switches off under prefers-reduced-motion. */
+.sl-dash {
+  --sl-surface: #fff;
+  --sl-border: var(--color-base-200);
+  --sl-text: var(--color-base-900);
+  --sl-muted: var(--color-base-500);
+  --sl-soft: var(--color-base-50);
+  --sl-ok: oklch(55% .13 155);
+  --sl-bad: oklch(58% .19 28);
+  --sl-ease: cubic-bezier(.2, .7, .2, 1);
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  color: var(--sl-text);
+}
+.dark .sl-dash {
+  --sl-surface: var(--color-base-900);
+  --sl-border: var(--color-base-800);
+  --sl-text: var(--color-base-100);
+  --sl-muted: var(--color-base-400);
+  --sl-soft: color-mix(in oklch, var(--color-base-800) 55%, transparent);
+}
+.sl-dash a { color: inherit; text-decoration: none; }
+.sl-dash .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.sl-head { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: flex-end; justify-content: space-between; }
+.sl-eyebrow { font-size: .8125rem; font-weight: 600; letter-spacing: .02em; color: var(--color-primary-600); margin: 0 0 .25rem; }
+.dark .sl-eyebrow { color: var(--color-primary-400); }
+.sl-title { font-size: 1.625rem; font-weight: 650; letter-spacing: -.015em; line-height: 1.2; margin: 0; }
+.sl-lead { color: var(--sl-muted); margin: .375rem 0 0; max-width: 40rem; }
+.sl-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.sl-action {
+  display: inline-flex; align-items: center; gap: .375rem; height: 2.25rem; padding: 0 .875rem;
+  border: 1px solid var(--sl-border); border-radius: .5rem; background: var(--sl-surface);
+  font-weight: 500; font-size: .875rem; transition: border-color .16s ease, background-color .16s ease, transform .16s var(--sl-ease);
+}
+.sl-action .material-symbols-outlined { font-size: 1.125rem; }
+.sl-action:hover { border-color: var(--color-primary-500); }
+.sl-action:active { transform: scale(.97); }
+.sl-action.is-primary { background: var(--color-primary-600); border-color: var(--color-primary-600); color: #fff; }
+.sl-action.is-primary:hover { background: var(--color-primary-700); }
+
+.sl-tiles { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+.sl-tile {
+  position: relative; display: grid; grid-template-columns: auto 1fr; grid-template-areas: "icon label" "value value" "note note";
+  align-items: center; gap: .25rem .75rem; padding: 1.125rem 1.25rem; border: 1px solid var(--sl-border);
+  border-radius: .75rem; background: var(--sl-surface);
+  transition: border-color .16s ease, box-shadow .2s ease, transform .2s var(--sl-ease);
+}
+.sl-tile:hover { border-color: var(--color-primary-500); transform: translateY(-2px); box-shadow: 0 10px 24px -12px rgb(0 0 0 / .35); }
+.sl-tile-icon {
+  grid-area: icon; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: .5rem; font-size: 1.125rem !important;
+  color: var(--color-primary-700); background: color-mix(in oklch, var(--color-primary-500) 14%, transparent);
+}
+.dark .sl-tile-icon { color: var(--color-primary-300); }
+.sl-tile-label { grid-area: label; font-size: .875rem; color: var(--sl-muted); }
+.sl-tile-value { grid-area: value; font-size: 2rem; font-weight: 650; letter-spacing: -.02em; line-height: 1.1; margin-top: .5rem; font-variant-numeric: tabular-nums; }
+.sl-tile-note { grid-area: note; display: flex; justify-content: space-between; align-items: center; font-size: .8125rem; color: var(--sl-muted); }
+.sl-tile-arrow { font-size: 1rem !important; opacity: 0; transform: translateX(-4px); transition: opacity .16s ease, transform .16s var(--sl-ease); }
+.sl-tile:hover .sl-tile-arrow { opacity: 1; transform: none; }
+.sl-tile.is-warn { border-color: color-mix(in oklch, var(--sl-bad) 45%, var(--sl-border)); }
+.sl-tile.is-warn .sl-tile-icon { color: var(--sl-bad); background: color-mix(in oklch, var(--sl-bad) 14%, transparent); }
+
+.sl-grid { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1100px) { .sl-grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
+.sl-panel { min-width: 0; padding: 1.25rem; border: 1px solid var(--sl-border); border-radius: .75rem; background: var(--sl-surface); }
+.sl-panel-head { margin-bottom: 1rem; }
+.sl-panel-head h2 { font-size: 1rem; font-weight: 600; margin: 0; }
+.sl-panel-head p, .sl-muted { color: var(--sl-muted); font-size: .875rem; margin: .25rem 0 0; }
+
+.sl-table-wrap { overflow-x: auto; margin: 0 -.25rem; }
+.sl-heatmap { width: 100%; border-collapse: separate; border-spacing: .25rem; font-size: .875rem; }
+.sl-heatmap thead th { text-align: center; font-weight: 500; color: var(--sl-muted); padding: 0 .25rem .25rem; white-space: nowrap; }
+.sl-heatmap thead th:first-child { text-align: left; }
+.sl-heatmap tbody th { text-align: left; font-weight: 600; white-space: nowrap; padding-right: .75rem; }
+.sl-heatmap tbody th span { display: block; font-weight: 400; font-size: .75rem; color: var(--sl-muted); }
+.sl-heatmap td { text-align: center; padding: 0; min-width: 5.5rem; }
+.sl-heatmap td a, .sl-heatmap td .sl-empty { display: block; padding: .5rem; border-radius: .375rem; font-variant-numeric: tabular-nums; font-weight: 600; }
+.sl-heatmap td a {
+  background: color-mix(in oklch, var(--color-primary-600) calc(12% + var(--level) * 60%), transparent);
+  color: var(--sl-text); transition: transform .16s var(--sl-ease), box-shadow .16s ease;
+}
+.sl-heatmap td a:hover, .sl-heatmap td a:focus-visible { transform: scale(1.06); box-shadow: 0 0 0 2px var(--color-primary-500); }
+.sl-heatmap td .sl-empty { color: var(--sl-muted); background: var(--sl-soft); font-weight: 400; }
+
+.sl-checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .75rem; }
+.sl-checks li { display: flex; gap: .75rem; align-items: flex-start; padding: .75rem; border-radius: .5rem; background: var(--sl-soft); }
+.sl-checks li > .material-symbols-outlined { font-size: 1.25rem; }
+.sl-checks .is-ok > .material-symbols-outlined { color: var(--sl-ok); }
+.sl-checks .is-bad > .material-symbols-outlined { color: var(--sl-bad); }
+.sl-checks strong { display: block; font-weight: 600; font-size: .875rem; }
+.sl-checks span { font-size: .8125rem; color: var(--sl-muted); }
+
+.sl-chart { position: relative; }
+.sl-details { margin-top: .75rem; font-size: .875rem; }
+.sl-details summary { cursor: pointer; color: var(--color-primary-600); font-weight: 500; }
+.dark .sl-details summary { color: var(--color-primary-400); }
+.sl-amounts { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: .25rem 1.5rem; margin: .75rem 0 0; }
+.sl-amounts div { display: flex; justify-content: space-between; gap: 1rem; padding: .25rem 0; border-bottom: 1px dashed var(--sl-border); }
+.sl-amounts dt { color: var(--sl-muted); font-weight: 400; }
+.sl-amounts dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+.sl-recent { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .875rem; }
+.sl-recent li { display: flex; gap: .75rem; align-items: baseline; font-size: .875rem; }
+.sl-recent a { font-weight: 600; }
+.sl-recent a:hover { color: var(--color-primary-600); }
+.sl-recent span:not(.sl-dot) { display: block; font-size: .8125rem; color: var(--sl-muted); }
+.sl-dot { flex: none; width: .5rem; height: .5rem; border-radius: 50%; background: var(--color-primary-500); transform: translateY(-1px); }
+.sl-dot.is-add { background: var(--sl-ok); }
+.sl-dot.is-del { background: var(--sl-bad); }
+
+/* Entrance: content is visible without JS; this only adds a short staggered rise. */
+.sl-head, .sl-tile, .sl-panel { animation: sl-rise .42s var(--sl-ease) both; animation-delay: calc(var(--i, 0) * 60ms); }
+@keyframes sl-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sl-head, .sl-tile, .sl-panel { animation: none; }
+  .sl-dash *, .sl-dash *::before { transition: none !important; }
+  .sl-tile:hover, .sl-heatmap td a:hover, .sl-action:active { transform: none; }
+}

@@ -1,0 +1,16 @@
+{% include "includes/form_errors.html" %}
+<form method="post" data-account-form data-pending-label="{{ pending_label }}">
+  <p class="text-danger" role="alert" data-client-errors></p>
+  {% csrf_token %}
+  {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+  {% for field in form %}
+  <div class="mb-4">
+    {% include "includes/form_field.html" %}
+  </div>
+  {% endfor %}
+  <div class="d-flex flex-wrap align-items-center gap-3">
+    {% include "includes/submit_button.html" %}
+    {% if cancel_url %}<a href="{{ cancel_url }}">Cancel</a>{% endif %}
+  </div>
+</form>
+{% include "includes/loader.html" with idle=True %}
