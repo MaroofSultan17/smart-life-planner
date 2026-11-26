@@ -3,12 +3,13 @@ from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
-from config.views import health, home, trip_list
+from config.views import health, home
 
 urlpatterns = [
     path("", include(([path("", home, name="home")], "core"))),
     path("", include("accounts.urls")),
-    path("trips/", include(([path("", trip_list, name="trip_list")], "trips"))),
+    path("trips/", include("trips.urls")),
+    path("api/v1/", include("trips.api_urls")),
     path("health/", health, name="health"),
     path("admin/login/", limit_auth_attempts(admin.site.login)),
     path("admin/", admin.site.urls),

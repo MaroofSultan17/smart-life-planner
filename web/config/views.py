@@ -1,7 +1,5 @@
-from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
-from django.shortcuts import redirect, render
-from django.views.decorators.cache import never_cache
+from django.shortcuts import redirect
 from django.views.decorators.http import require_GET, require_safe
 
 
@@ -13,10 +11,3 @@ def health(request):
 @require_GET
 def home(request):
     return redirect("trips:trip_list" if request.user.is_authenticated else "accounts:login")
-
-
-@login_required
-@require_GET
-@never_cache
-def trip_list(request):
-    return render(request, "trips/list.html")

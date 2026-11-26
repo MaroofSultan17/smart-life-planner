@@ -1,47 +1,15 @@
-{% if form.errors %}
-<div class="alert alert-danger" role="alert" tabindex="-1" data-error-summary>
-  <p class="fw-semibold mb-1">Check the details below.</p>
-  {% for error in form.non_field_errors %}<p class="mb-0">{{ error }}</p>{% endfor %}
-  <ul class="mb-0">
-  {% for field in form %}{% if field.errors %}
-    <li><a href="#{{ field.id_for_label }}">{{ field.label }}: {{ field.errors|striptags }}</a></li>
-  {% endif %}{% endfor %}
-  </ul>
-</div>
-{% endif %}
+{% include "includes/form_errors.html" %}
 <form method="post" data-account-form data-pending-label="{{ pending_label }}">
   <p class="text-danger" role="alert" data-client-errors></p>
   {% csrf_token %}
   {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
   {% for field in form %}
   <div class="mb-4">
-    <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
-    {% if field.field.widget.input_type == 'password' %}
-    <div class="password-field">
-      {{ field }}
-      <button class="password-toggle" type="button" data-password-toggle hidden
-              aria-controls="{{ field.id_for_label }}" aria-pressed="false"
-              aria-label="Show {{ field.label|lower }}" title="Show {{ field.label|lower }}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false">
-          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
-          <circle cx="12" cy="12" r="3"/>
-          <path class="eye-slash" d="m3 3 18 18"/>
-        </svg>
-      </button>
-    </div>
-    {% else %}{{ field }}{% endif %}
-    {% if field.help_text %}<div class="form-text" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</div>{% endif %}
-    <div class="field-error" id="{{ field.auto_id }}_error" aria-live="polite">{% for error in field.errors %}<p>{{ error }}</p>{% endfor %}</div>
+    {% include "includes/form_field.html" %}
   </div>
   {% endfor %}
   <div class="d-flex flex-wrap align-items-center gap-3">
-    <button class="btn btn-primary account-submit" type="submit">
-      <span class="submit-content">
-        <span class="submit-loader" hidden aria-hidden="true" data-button-loader>{% include "includes/brand_mark.html" %}</span>
-        <span data-submit-label>{{ submit_label }}</span>
-      </span>
-      <span aria-hidden="true" data-submit-arrow>→</span>
-    </button>
+    {% include "includes/submit_button.html" %}
     {% if cancel_url %}<a href="{{ cancel_url }}">Cancel</a>{% endif %}
   </div>
 </form>

@@ -3,12 +3,12 @@
 {% block content %}
 <section aria-labelledby="page-title">
   <p class="eyebrow">Your travel plans</p>
-  <h1 id="page-title">Trips</h1>
+  <div class="trip-page-heading"><h1 id="page-title">Trips</h1><a class="btn btn-primary" href="{% url 'trips:trip_new' %}">New trip <span aria-hidden="true">→</span></a></div>
   <div class="trip-empty-state mt-4">
     <span class="empty-state-mark" aria-hidden="true">{% include "includes/brand_mark.html" %}</span>
     <h2 class="h5">No saved trips yet</h2>
-    <p class="text-body-secondary">Trip estimates and saving are coming next.</p>
-    <a href="{% url 'accounts:settings' %}">View your account settings <span aria-hidden="true">→</span></a>
+    <p class="text-body-secondary">Start with a route, your travellers and a budget. Calculate a draft estimate before making plans.</p>
+    <a href="{% url 'trips:trip_new' %}">Plan a trip <span aria-hidden="true">→</span></a>
   </div>
 </section>
 {% endblock %}

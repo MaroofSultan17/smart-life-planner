@@ -6,7 +6,7 @@ services:
     environment:
       POSTGRES_DB: smart_life_planner
       POSTGRES_USER: planner
-      POSTGRES_PASSWORD: local-development-only
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql
     healthcheck:
@@ -22,9 +22,9 @@ services:
     init: true
     environment:
       DJANGO_DEBUG: "1"
-      DJANGO_SECRET_KEY: development-only-change-before-any-public-deployment-0123456789
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,web,testserver
-      DATABASE_URL: postgres://planner:local-development-only@db:5432/smart_life_planner
+      DATABASE_URL: postgres://planner:${POSTGRES_PASSWORD}@db:5432/smart_life_planner
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:

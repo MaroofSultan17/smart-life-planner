@@ -95,6 +95,36 @@
 .submit-loader .brand-checkpoint:last-child { animation-delay: $app-motion-loader * 0.5; }
 .trip-empty-state { background: $app-surface; border: 1px solid $border-color; border-radius: $border-radius-lg; padding: $app-space * 10 $app-space * 6; text-align: center; }
 .empty-state-mark { display: inline-flex; color: $primary; padding: $app-space * 4; margin-bottom: $app-space * 6; background: $body-bg; border-radius: $border-radius-lg; }
+.trip-workspace { max-width: $app-workspace-width; margin-inline: auto; }
+.trip-page-heading { display: flex; flex-wrap: wrap; gap: $app-space * 4; justify-content: space-between; align-items: center; margin-bottom: $app-space * 8; }
+.trip-page-heading p:last-child { max-width: 42rem; margin-bottom: 0; }
+.back-link { font-size: $font-size-base * 0.875; }
+.estimate-tag { color: $primary; background: $app-surface; border: 1px solid $border-color; border-radius: $border-radius; padding: $app-space * 2 $app-space * 4; font-weight: 600; }
+.trip-form-panel, .estimate-panel, .estimate-summary { background: $app-surface; border: 1px solid $border-color; border-radius: $border-radius-lg; padding: $app-space * 6; min-width: 0; }
+.catalogue-notice { background: $app-warning-surface; color: $warning; border-radius: $border-radius-lg; padding: $app-space * 6; margin-bottom: $app-space * 6; }
+.section-heading { display: flex; gap: $app-space * 4; margin-bottom: $app-space * 6; align-items: start; }
+.section-heading h2, .estimate-panel h3 { font-size: $font-size-base * 1.25; font-weight: 600; }
+.section-heading p { color: $app-muted; margin-bottom: 0; }
+.section-number { color: $primary; font-weight: 600; padding-top: $app-space; font-variant-numeric: tabular-nums; }
+.trip-field-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: $app-space * 6; }
+.trip-form-footer { margin-top: $app-space * 8; display: flex; flex-wrap: wrap; align-items: center; gap: $app-space * 4; justify-content: space-between; }
+.trip-form-footer p { margin: 0; font-size: $font-size-base * 0.875; }
+.trip-form-footer .account-submit { width: auto; min-width: 14rem; }
+.estimate-summary { display: flex; gap: $app-space * 6; flex-wrap: wrap; justify-content: space-between; border-top: $app-space solid $primary; margin-bottom: $app-space * 6; }
+.estimate-total { font-size: clamp(1.75rem, 5vw, 2.25rem); font-weight: 700; color: $primary; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.estimate-meta { margin-bottom: 0; font-size: $font-size-base * 0.875; }
+.estimate-meta dt { color: $app-muted; font-weight: 400; }.estimate-meta dd { font-weight: 600; }
+.estimate-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: $app-space * 6; }
+.cost-unit { display: block; font-weight: 400; font-size: $font-size-base * 0.875; color: $app-muted; }
+.money-value { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.trip-chart { position: relative; height: 20rem; }
+.trip-itinerary { list-style: none; padding: 0; margin: 0; }
+.trip-itinerary li { display: flex; gap: $app-space * 6; padding-block: $app-space * 5; border-bottom: 1px solid $border-color; }
+.trip-itinerary li:last-child { border-bottom: 0; padding-bottom: 0; }
+.itinerary-day { color: $primary; font-weight: 600; white-space: nowrap; }
+.trip-itinerary h4 { font-size: $font-size-base; font-weight: 600; }.trip-itinerary p { margin-bottom: 0; color: $app-muted; }
+@media (min-width: 48rem) { .trip-field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 62rem) { .estimate-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
 @media (min-width: 62rem) {
   .auth-layout { grid-template-columns: 1fr 1fr; }
   .auth-story { display: block; }

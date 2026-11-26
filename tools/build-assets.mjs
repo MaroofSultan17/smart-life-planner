@@ -1,5 +1,6 @@
 import { cp, mkdir, writeFile } from "node:fs/promises";
 import { compile } from "sass";
+import { build } from "esbuild";
 
 const output = "static/build";
 await mkdir(output, { recursive: true });
@@ -17,4 +18,5 @@ await cp(
 await cp("node_modules/@fontsource-variable/source-sans-3/LICENSE", output + "/font-LICENSE.txt");
 await cp("assets/mark.svg", output + "/mark.svg");
 await cp("assets/js/app.js", output + "/app.js");
+await build({entryPoints: ["assets/js/trips.js"], outfile: output + "/trips.js", bundle: true, minify: true, format: "iife", target: "es2022"});
 console.log("Built local styles, Bootstrap, font and brand assets.");

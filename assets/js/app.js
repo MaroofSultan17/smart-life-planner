@@ -1,11 +1,21 @@
-const forms = document.querySelectorAll("[data-account-form]");
+const forms = document.querySelectorAll("[data-account-form], [data-trip-form]");
 
 function inputMessage(input) {
   if (input.validity.valueMissing) {
-    return input.type === "email" ? "Enter your email address." : "Enter your password.";
+    const label = input.labels[0]?.textContent.trim().toLowerCase() || "a value";
+    return `${input.tagName === "SELECT" ? "Choose" : "Enter"} ${label}.`;
   }
   if (input.validity.typeMismatch) {
     return "Enter a valid email address, such as you@example.com.";
+  }
+  if (input.validity.badInput || input.validity.stepMismatch) {
+    return "Enter a whole number.";
+  }
+  if (input.validity.rangeUnderflow || input.validity.rangeOverflow) {
+    return `Enter a value between ${input.min} and ${input.max}.`;
+  }
+  if (input.validity.patternMismatch) {
+    return "Use a plain amount with up to two decimal places, such as 1234.50.";
   }
   if (input.minLength > 0 && input.value.length < input.minLength) {
     return `Use at least ${input.minLength} characters.`;
@@ -35,7 +45,7 @@ for (const button of document.querySelectorAll("[data-password-toggle]")) {
 for (const form of forms) {
   const submit = form.querySelector("button[type=submit]");
   submit.dataset.originalLabel = submit.querySelector("[data-submit-label]").textContent;
-  const inputs = [...form.querySelectorAll("input:not([type=hidden])")];
+  const inputs = [...form.querySelectorAll("input:not([type=hidden]), select")];
   const validators = inputs.map(input => {
     const error = document.getElementById(input.id + "_error");
     const initialError = error.textContent.trim();
@@ -95,7 +105,7 @@ window.addEventListener("pageshow", () => {
   for (const form of forms) {
     form.removeAttribute("aria-busy");
     const submit = form.querySelector("button[type=submit]");
-    submit.disabled = false;
+    submit.disabled = submit.hasAttribute("data-unavailable");
     submit.querySelector("[data-submit-label]").textContent = submit.dataset.originalLabel;
     submit.querySelector("[data-button-loader]").hidden = true;
     submit.querySelector("[data-submit-arrow]").hidden = false;
