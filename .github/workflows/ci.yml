@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Throwaway values for the CI-only database and debug app; not real secrets.
+      POSTGRES_PASSWORD: ci-only-password
+      DJANGO_SECRET_KEY: development-only-ci-key
+    steps:
+      - uses: actions/checkout@v6
+
+      # Builds the Node asset stage (npm run check) and the Python image.
+      - name: Build
+        run: docker compose build web
+
+      # Lint, format, Django checks, migration check, OpenAPI validation and pytest on Postgres.
+      - name: Check
+        run: docker compose run --rm web python tools/check.py
+
+      - name: Stop containers
+        if: always()
+        run: docker compose down -v
