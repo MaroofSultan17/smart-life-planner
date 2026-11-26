@@ -27,7 +27,8 @@ brings the trip inside the budget.
 
 Funds now records opening money and actual Salary/Freelance/Other receipts. Budgets plans calendar
 months and category amounts without deducting cash. Staff manage catalogue prices and category
-defaults with model permissions. Expenses, refunds, Dashboard and money PDFs follow later.
+defaults with model permissions. Actual expenses and linked partial/full refunds now update
+funds and monthly/category totals. Dashboard, allocation and money PDFs follow later.
 
 Money history starts on your chosen opening date. Receipts must be between that date and the
 current date in Asia/Karachi. Calendar months inherit earlier recorded funds; carry is never a
@@ -114,7 +115,7 @@ docker compose run --rm web python tools/check.py      # lint, format, Django ch
 docker compose run --rm web python -m pytest -q          # tests only
 ```
 
-Result on 2026-11-27: **193 passed**.
+Result on 2026-11-27: **213 passed**.
 
 | File | What it checks |
 |---|---|
@@ -128,6 +129,8 @@ Result on 2026-11-27: **193 passed**.
 Tests use pytest fixtures and `parametrize`, run against a throwaway test database and never
 touch real data. `test_funds_and_budgets.py` checks money plans, receipts, carry, ownership,
 replay/concurrency, category lifecycle, rollback, errors and bounded category queries.
+`test_expenses_and_refunds.py` covers actual spending, partial/full refunds, historical corrections,
+category moves, zero/negative balances, replay, ownership, CSRF and concurrent refund protection.
 
 ## PDF reports
 
@@ -160,6 +163,9 @@ Session login and CSRF are required. Swagger with full request/response details 
 | GET, PUT | /api/v1/budgets/{id}/ | Funds breakdown, categories or planning limit update |
 | GET, POST | /api/v1/budgets/{id}/categories/ | List or add categories |
 | GET, PUT, PATCH, DELETE | /api/v1/budgets/{id}/categories/{category_id}/ | Owned category lifecycle |
+| GET, POST | /api/v1/expenses/ | Own expenses, optional budget_id filter |
+| GET, PUT, PATCH, DELETE | /api/v1/expenses/{id}/ | Purchase and safe correction/removal |
+| GET, POST | /api/v1/expenses/{id}/refunds/ | Actual received partial/full refunds |
 
 Amounts in the API are whole paisa: 5000000 means PKR 50,000.00.
 
@@ -222,5 +228,7 @@ Staff need model permissions to manage users; only superusers change privileges.
 * The Docker container runs Django's `runserver` and is for local use; production is Vercel.
 * HSTS is off until the final HTTPS host is confirmed.
 * Health checks liveness only, not the database.
-* Actual expenses/refunds, money Dashboard, allocation helper, money PDF and currency settings are later slices.
+* Money Dashboard, allocation helper, money PDF and currency settings are later slices.
 * Income correction/removal is not exposed. Opening amount can be corrected; its history date stays fixed.
+* Refunds cannot be edited/removed. Purchases with refunds cannot be removed or reduced below their refunded total.
+* Unrefunded removal excludes spending/history; a replay record remains so old submissions cannot restore it.

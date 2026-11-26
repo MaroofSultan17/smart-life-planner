@@ -91,3 +91,39 @@ class CategoryForm(MoneyForm):
 
 class CategoryRemovalForm(forms.Form):
     revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
+
+
+class ExpenseForm(MoneyForm):
+    category_id = forms.ModelChoiceField(label="Category", queryset=None)
+    amount_minor = AmountField(
+        label="Spent amount (PKR)",
+        help_text="Actual purchase amount. Spending may leave a negative balance.",
+    )
+    spent_on = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
+    description = forms.CharField(
+        max_length=500, required=False, widget=forms.Textarea(attrs={"rows": 3})
+    )
+    revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
+
+    def __init__(self, *args, budget, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["category_id"].queryset = budget.categories.all()
+        self.fields["category_id"].label_from_instance = lambda category: category.name
+
+
+class RefundForm(MoneyForm):
+    amount_minor = AmountField(
+        label="Refund received (PKR)", help_text="Record only money already returned to you."
+    )
+    received_date = forms.DateField(
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
+    )
+    revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
+
+
+class ExpenseRemovalForm(forms.Form):
+    revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
+
+
+class RefundPageForm(forms.Form):
+    refund_page = forms.IntegerField(min_value=1, max_value=1_000_000, required=False)

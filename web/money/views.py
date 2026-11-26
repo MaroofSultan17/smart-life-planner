@@ -1,7 +1,7 @@
 import logging
 import uuid
 from datetime import date
-from functools import wraps
+from functools import partial, wraps
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -19,8 +19,12 @@ from money.forms import (
     BudgetLimitForm,
     CategoryForm,
     CategoryRemovalForm,
+    ExpenseForm,
+    ExpenseRemovalForm,
     IncomeForm,
     OpeningBalanceForm,
+    RefundForm,
+    RefundPageForm,
 )
 from money.models import Budget, Category, Income, OpeningBalance
 from money.rules import MoneyConflict, MoneyInputError
@@ -162,7 +166,16 @@ def budget_create(request):
 @require_GET
 def budget_detail(request, budget_id):
     budget = get_object_or_404(Budget, owner=request.user, pk=budget_id)
-    return render(request, "money/budget.html", services.budget_summary(request.user, budget))
+    query = RefundPageForm(request.GET)
+    if not query.is_valid():
+        return render(
+            request, "money/unavailable.html", {"notice": "Choose a valid refund page."}, status=422
+        )
+    return render(
+        request,
+        "money/budget.html",
+        services.budget_summary(request.user, budget, query.cleaned_data["refund_page"] or 1),
+    )
 
 
 @money_page
@@ -243,4 +256,136 @@ def category_delete(request, budget_id, category_id):
         "money/category_delete.html",
         {"form": form, "budget": budget, "category": category},
         status=code,
+    )
+
+
+@money_page
+@require_GET
+def expense_list(request, budget_id):
+    budget = get_object_or_404(Budget, owner=request.user, pk=budget_id)
+    records = services.expense_records(request.user).filter(budget=budget)
+    page = Paginator(records, 25).get_page(request.GET.get("page"))
+    return render(request, "money/expenses.html", {"budget": budget, "page": page})
+
+
+def _expense(request, budget_id, expense_id):
+    return get_object_or_404(
+        services.expense_records(request.user), budget_id=budget_id, pk=expense_id
+    )
+
+
+def expense_url(expense):
+    return reverse("money:expense_detail", args=[expense.budget_id, expense.pk])
+
+
+@money_page
+@require_GET
+@transaction.atomic
+def expense_detail(request, budget_id, expense_id):
+    budget = get_object_or_404(Budget, owner=request.user, pk=budget_id)
+    OpeningBalance.objects.select_for_update().get(owner=request.user, currency=budget.currency)
+    expense = _expense(request, budget_id, expense_id)
+    page = Paginator(expense.refunds.all(), 25).get_page(request.GET.get("page"))
+    return render(
+        request,
+        "money/expense.html",
+        {
+            "expense": expense,
+            "budget": expense.budget,
+            "page": page,
+            "refundable_minor": expense.amount_minor - expense.refunded_minor,
+        },
+    )
+
+
+@money_page
+@require_http_methods(["GET", "POST"])
+def expense_create(request, budget_id):
+    budget = get_object_or_404(Budget, owner=request.user, pk=budget_id)
+    return _form(
+        request,
+        partial(ExpenseForm, budget=budget),
+        {"spent_on": min(timezone.localdate(), budget.ends_on), "revision": budget.revision},
+        lambda category_id, **values: services.save_expense(
+            owner=request.user, budget_id=budget.pk, category_id=category_id.pk, **values
+        ),
+        title=f"Add expense · {budget.month:%B %Y}",
+        back_url=reverse("money:expense_list", args=[budget.pk]),
+    )
+
+
+@money_page
+@require_http_methods(["GET", "POST"])
+def expense_edit(request, budget_id, expense_id):
+    expense = _expense(request, budget_id, expense_id)
+    initial = {
+        "category_id": expense.category_id,
+        "amount_minor": _text(expense.amount_minor),
+        "spent_on": expense.spent_on,
+        "description": expense.description,
+        "revision": expense.revision,
+    }
+    return _form(
+        request,
+        partial(ExpenseForm, budget=expense.budget),
+        initial,
+        lambda category_id, **values: services.save_expense(
+            owner=request.user,
+            budget_id=budget_id,
+            expense_id=expense_id,
+            category_id=category_id.pk,
+            **values,
+        ),
+        title="Edit expense",
+        back_url=expense_url(expense),
+    )
+
+
+@money_page
+@require_http_methods(["GET", "POST"])
+def refund_create(request, budget_id, expense_id):
+    expense = _expense(request, budget_id, expense_id)
+    return _form(
+        request,
+        RefundForm,
+        {
+            "amount_minor": _text(expense.amount_minor - expense.refunded_minor),
+            "received_date": timezone.localdate(),
+            "revision": expense.revision,
+        },
+        lambda **values: services.add_refund(owner=request.user, expense_id=expense.pk, **values),
+        title=f"Record refund · {expense.category.name}",
+        back_url=expense_url(expense),
+    )
+
+
+@money_page
+@require_http_methods(["GET", "POST"])
+def expense_delete(request, budget_id, expense_id):
+    expense = _expense(request, budget_id, expense_id)
+    form = ExpenseRemovalForm(
+        request.POST if request.method == "POST" else None, initial={"revision": expense.revision}
+    )
+    code = 200
+    if request.method == "POST" and form.is_valid():
+        try:
+            services.remove_expense(
+                owner=request.user, budget_id=budget_id, expense_id=expense_id, **form.cleaned_data
+            )
+            messages.success(request, "Expense removed from spending.")
+            return redirect("money:expense_list", budget_id=budget_id)
+        except MoneyInputError as exc:
+            form.add_error(None, next(iter(exc.fields.values())))
+            code = 422
+        except MoneyConflict as exc:
+            form.add_error(None, str(exc))
+            code = 409
+        except (OperationalError, InterfaceError) as exc:
+            logging.getLogger(__name__).error(
+                "Expense removal unavailable (%s).", type(exc).__name__
+            )
+            form.add_error(None, "Removal could not be confirmed. Reload and review.")
+            code = 503
+    return render(
+        request, "money/expense_delete.html", {"expense": expense, "form": form}, status=code
     )

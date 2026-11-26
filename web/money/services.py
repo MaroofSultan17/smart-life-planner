@@ -2,12 +2,14 @@ import uuid
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
+from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import F, Sum
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
-from money.models import Budget, Category, CategoryTemplate, Income, OpeningBalance
+from money.models import Budget, Category, CategoryTemplate, Expense, Income, OpeningBalance, Refund
 from money.rules import (
     MAX_BALANCE_MINOR,
     MAX_CATEGORIES,
@@ -46,13 +48,54 @@ def _advance(record, token=None):
     record.save()
 
 
-def _check_balance(funds, *, opening=None, extra=0):
-    if (funds.amount_minor if opening is None else opening) + _total(
-        funds.income.all()
-    ) + extra > MAX_BALANCE_MINOR:
-        raise MoneyInputError(
-            {"amount_minor": "This would exceed the supported funds-history total."}
-        )
+def _check_balance(funds):
+    # Group by date so historical edits validate every daily closing balance, not just today's.
+    movements = {}
+    sources = [
+        (funds.income.all(), "received_date", 1),
+        (
+            Expense.objects.filter(budget__owner=funds.owner, deleted_at__isnull=True),
+            "spent_on",
+            -1,
+        ),
+        (Refund.objects.filter(expense__budget__owner=funds.owner), "received_date", 1),
+    ]
+    for records, field, sign in sources:
+        for row in records.order_by().values(field).annotate(total=Sum("amount_minor")):
+            movements[row[field]] = movements.get(row[field], 0) + sign * row["total"]
+    balance = funds.amount_minor
+    for day in sorted(movements):
+        balance += movements[day]
+        if abs(balance) > MAX_BALANCE_MINOR:
+            raise MoneyInputError(
+                {"amount_minor": "This would exceed the supported funds-history total."}
+            )
+
+
+def _movements(funds, *, start=None, end=None):
+    sources = {
+        "income_minor": (funds.income.all(), "received_date"),
+        "spending_minor": (
+            Expense.objects.filter(budget__owner=funds.owner, deleted_at__isnull=True),
+            "spent_on",
+        ),
+        "refunds_minor": (
+            Refund.objects.filter(expense__budget__owner=funds.owner),
+            "received_date",
+        ),
+    }
+    totals = {}
+    for key, (records, field) in sources.items():
+        if start is not None:
+            records = records.filter(**{field + "__gte": start})
+        if end is not None:
+            records = records.filter(**{field + "__lte": end})
+        totals[key] = _total(records)
+    return totals
+
+
+def _balance(opening, totals):
+    return opening + totals["income_minor"] + totals["refunds_minor"] - totals["spending_minor"]
 
 
 @transaction.atomic
@@ -74,8 +117,8 @@ def set_opening_balance(*, owner, amount_minor, start_date, revision, save_token
     check_revision(funds, revision)
     if funds.start_date != start_date:
         raise MoneyInputError({"start_date": "The history start date cannot be changed."})
-    _check_balance(funds, opening=amount_minor)
     funds.amount_minor = amount_minor
+    _check_balance(funds)
     _advance(funds, save_token)
     return funds
 
@@ -97,8 +140,8 @@ def add_income(*, owner, amount_minor, received_date, source, revision, save_tok
     check_revision(funds, revision)
     if received_date < funds.start_date:
         raise MoneyInputError({"received_date": "Receipt cannot precede the history start date."})
-    _check_balance(funds, extra=amount_minor)
     income = Income.objects.create(funds=funds, create_token=save_token, **fields)
+    _check_balance(funds)
     _advance(funds)
     return income
 
@@ -112,14 +155,14 @@ def funds_summary(owner, as_of=None):
         return {"opening": None, "as_of": as_of, "currency": "PKR"}
     if as_of < funds.start_date:
         raise MoneyInputError({"as_of": "Choose a date on or after your history start."})
-    income = _total(funds.income.filter(received_date__lte=as_of))
+    totals = _movements(funds, end=as_of)
     return {
         "opening": funds,
         "as_of": as_of,
         "currency": funds.currency,
         "opening_minor": funds.amount_minor,
-        "income_minor": income,
-        "available_minor": funds.amount_minor + income,
+        **totals,
+        "available_minor": _balance(funds.amount_minor, totals),
         "revision": funds.revision,
     }
 
@@ -220,27 +263,65 @@ def save_category(*, owner, budget_id, name, planned_minor, revision, save_token
 
 @transaction.atomic
 def remove_category(*, owner, budget_id, category_id, revision):
+    funds = _funds(owner, lock=True)
     budget = get_object_or_404(Budget.objects.select_for_update(), owner=owner, pk=budget_id)
     category = get_object_or_404(Category, budget=budget, pk=category_id)
     check_revision(budget, revision)
     if category.normalized_name == "other":
         raise MoneyInputError({"name": "Other cannot be removed."})
-    # shortcut: move expense/refund attribution here when their tables arrive in slice 7.
+    other = get_object_or_404(Category, budget=budget, normalized_name="other")
+    moved = Expense.objects.filter(category=category).update(
+        category=other, revision=F("revision") + 1
+    )
+    if moved:
+        _advance(funds)
     category.delete()
     _advance(budget)
 
 
 @transaction.atomic
-def budget_summary(owner, budget):
+def budget_summary(owner, budget, refund_page=1):
     funds = _funds(owner, lock=True)
     budget = get_object_or_404(Budget.objects.select_for_update(), owner=owner, pk=budget.pk)
-    before = _total(funds.income.filter(received_date__lt=budget.month))
-    income = _total(
-        funds.income.filter(received_date__gte=budget.month, received_date__lte=budget.ends_on)
-    )
+    opening = _balance(funds.amount_minor, _movements(funds, end=budget.month - timedelta(days=1)))
+    totals = _movements(funds, start=budget.month, end=budget.ends_on)
     categories = list(budget.categories.all())
+    gross = dict(
+        budget.expenses.filter(deleted_at__isnull=True)
+        .order_by()
+        .values_list("category_id")
+        .annotate(total=Sum("amount_minor"))
+    )
+    refunds = Refund.objects.filter(
+        expense__budget__owner=owner,
+        received_date__gte=budget.month,
+        received_date__lte=budget.ends_on,
+    )
+    current_refunds = dict(
+        refunds.filter(expense__budget=budget)
+        .order_by()
+        .values_list("expense__category_id")
+        .annotate(total=Sum("amount_minor"))
+    )
+    for category in categories:
+        category.spending_minor = gross.get(category.pk, 0)
+        category.refunds_minor = current_refunds.get(category.pk, 0)
+        category.net_minor = category.spending_minor - category.refunds_minor
+        category.remaining_minor = category.planned_minor - category.net_minor
+    earlier = (
+        refunds.filter(expense__budget__month__lt=budget.month)
+        .order_by("expense__budget__month", "expense__category_id")
+        .values(
+            category_id=F("expense__category_id"),
+            name=F("expense__category__name"),
+            source_month=F("expense__budget__month"),
+        )
+        .annotate(refunds_minor=Sum("amount_minor"))
+    )
+    earlier_page = Paginator(earlier, 25).get_page(refund_page)
     planned = sum(category.planned_minor for category in categories)
-    available = funds.amount_minor + before + income
+    available = _balance(opening, totals)
+    net_spending = totals["spending_minor"] - totals["refunds_minor"]
     limit = budget.planned_limit_minor
     prior = Budget.objects.filter(
         owner=owner, currency=budget.currency, month__lt=budget.month
@@ -250,9 +331,18 @@ def budget_summary(owner, budget):
         "categories": categories,
         "currency": budget.currency,
         "history_start": funds.start_date,
-        "opening_minor": funds.amount_minor + before,
-        "income_minor": income,
+        "opening_minor": opening,
+        **totals,
         "available_minor": available,
+        "funds_revision": funds.revision,
+        "net_spending_minor": net_spending,
+        "budget_remaining_minor": None if limit is None else limit - net_spending,
+        "prior_category_refunds": [
+            dict(row, net_minor=-row["refunds_minor"]) for row in earlier_page
+        ],
+        "refund_page": earlier_page.number,
+        "refund_pages": earlier_page.paginator.num_pages,
+        "prior_refund_category_count": earlier_page.paginator.count,
         "planned_minor": planned,
         "unallocated_minor": None if limit is None else limit - planned,
         "over_limit_minor": 0 if limit is None else max(0, planned - limit),
@@ -260,3 +350,131 @@ def budget_summary(owner, budget):
         "prior_budget": prior,
         "opening_as_of": max(funds.start_date, budget.month - timedelta(days=1)),
     }
+
+
+def expense_records(owner, *, include_deleted=False):
+    records = Expense.objects.filter(budget__owner=owner)
+    if not include_deleted:
+        records = records.filter(deleted_at__isnull=True)
+    return (
+        records.select_related("budget", "category")
+        .annotate(refunded_minor=Sum("refunds__amount_minor", default=0))
+        .order_by("-spent_on", "-pk")
+    )
+
+
+@transaction.atomic
+def save_expense(
+    *,
+    owner,
+    budget_id,
+    category_id,
+    amount_minor,
+    spent_on,
+    description,
+    revision,
+    save_token,
+    expense_id=None,
+):
+    amount(amount_minor, "amount_minor", positive=True)
+    validate_date(spent_on, "spent_on", today=timezone.localdate())
+    validate_token(save_token)
+    if not isinstance(description, str) or len(description.strip()) > 500:
+        raise MoneyInputError({"description": "Use at most 500 characters."})
+    funds = _funds(owner, lock=True)
+    budget = get_object_or_404(Budget.objects.select_for_update(), owner=owner, pk=budget_id)
+    fields = {
+        "category_id": category_id,
+        "amount_minor": amount_minor,
+        "spent_on": spent_on,
+        "description": description.strip(),
+    }
+    expense = None
+    if expense_id is not None:
+        expense = get_object_or_404(
+            Expense.objects.select_for_update(), budget=budget, pk=expense_id
+        )
+        if expense.last_save_token == save_token:
+            return _same(expense, fields)
+        if expense.deleted_at is not None:
+            raise Http404
+        check_revision(expense, revision)
+    else:
+        existing = budget.expenses.filter(create_token=save_token).first()
+        if existing is not None:
+            return _same(existing, fields)
+        check_revision(budget, revision)
+    get_object_or_404(Category, budget=budget, pk=category_id)
+    if not max(funds.start_date, budget.month) <= spent_on <= budget.ends_on:
+        raise MoneyInputError(
+            {"spent_on": "Spending date must fall within this budget month and recorded history."}
+        )
+    if expense is None:
+        expense = Expense.objects.create(
+            budget=budget, create_token=save_token, last_save_token=save_token, **fields
+        )
+    else:
+        refunded = _total(expense.refunds.all())
+        if amount_minor < refunded:
+            raise MoneyInputError(
+                {"amount_minor": "Amount cannot be less than refunds already received."}
+            )
+        earliest = expense.refunds.order_by("received_date").first()
+        if earliest is not None and spent_on > earliest.received_date:
+            raise MoneyInputError(
+                {"spent_on": "Purchase cannot move after an existing refund date."}
+            )
+        for field, value in fields.items():
+            setattr(expense, field, value)
+        _advance(expense, save_token)
+    _check_balance(funds)
+    _advance(funds)
+    _advance(budget)
+    return expense
+
+
+@transaction.atomic
+def remove_expense(*, owner, budget_id, expense_id, revision):
+    funds = _funds(owner, lock=True)
+    budget = get_object_or_404(Budget.objects.select_for_update(), owner=owner, pk=budget_id)
+    expense = get_object_or_404(
+        Expense.objects.select_for_update(), budget=budget, pk=expense_id, deleted_at__isnull=True
+    )
+    check_revision(expense, revision)
+    if expense.refunds.exists():
+        raise MoneyInputError(
+            {"amount_minor": "A refunded purchase cannot be removed. Its history must stay linked."}
+        )
+    expense.deleted_at = timezone.now()
+    _advance(expense)
+    _check_balance(funds)
+    _advance(funds)
+    _advance(budget)
+
+
+@transaction.atomic
+def add_refund(*, owner, expense_id, amount_minor, received_date, revision, save_token):
+    amount(amount_minor, "amount_minor", positive=True)
+    validate_date(received_date, "received_date", today=timezone.localdate())
+    validate_token(save_token)
+    funds = _funds(owner, lock=True)
+    source = get_object_or_404(Expense, pk=expense_id, budget__owner=owner, deleted_at__isnull=True)
+    budget = Budget.objects.select_for_update().get(pk=source.budget_id)
+    expense = Expense.objects.select_for_update().get(pk=source.pk)
+    fields = {"amount_minor": amount_minor, "received_date": received_date}
+    existing = expense.refunds.filter(create_token=save_token).first()
+    if existing is not None:
+        return _same(existing, fields)
+    check_revision(expense, revision)
+    if received_date < expense.spent_on:
+        raise MoneyInputError({"received_date": "Refund cannot precede its purchase."})
+    if _total(expense.refunds.all()) + amount_minor > expense.amount_minor:
+        raise MoneyInputError(
+            {"amount_minor": "Refund exceeds the purchase's remaining refundable amount."}
+        )
+    refund = Refund.objects.create(expense=expense, create_token=save_token, **fields)
+    _check_balance(funds)
+    _advance(expense)
+    _advance(budget)
+    _advance(funds)
+    return refund

@@ -1,9 +1,20 @@
 from django.urls import path
 
-from money import api_views
+from money import api_views, expense_api_views
 
 app_name = "money_api"
 urlpatterns = [
+    path("expenses/", expense_api_views.ExpenseListView.as_view(), name="expense-list"),
+    path(
+        "expenses/<int:expense_id>/",
+        expense_api_views.ExpenseDetailView.as_view(),
+        name="expense-detail",
+    ),
+    path(
+        "expenses/<int:expense_id>/refunds/",
+        expense_api_views.RefundListView.as_view(),
+        name="refund-list",
+    ),
     path("funds/", api_views.FundsView.as_view(), name="funds-detail"),
     path("funds/opening-balance/", api_views.OpeningBalanceView.as_view(), name="opening-balance"),
     path("income/", api_views.IncomeListView.as_view(), name="income-list"),

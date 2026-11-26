@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% load trip_money %}
+{% block title %}Expenses · Smart Life Planner{% endblock %}
+{% block content %}
+<p><a href="{% url 'money:budget_detail' budget.pk %}">{{ budget.month|date:'F Y' }}</a> / Expenses</p>
+<div class="d-flex flex-wrap gap-3 justify-content-between align-items-center mb-4"><h1>Expenses</h1><a class="btn btn-primary" href="{% url 'money:expense_create' budget.pk %}">Add expense</a></div>
+<div class="table-responsive" tabindex="0" role="region" aria-label="Expense history"><table class="table"><caption>Actual purchases, newest date first. Open a purchase to see its refunds.</caption><thead><tr><th scope="col">Date</th><th scope="col">Category</th><th scope="col">Spent</th><th scope="col">Refunded</th><th scope="col">Details</th></tr></thead><tbody>
+{% for expense in page %}<tr><td>{{ expense.spent_on }}</td><th scope="row">{{ expense.category.name }}</th><td>{{ expense.amount_minor|money:budget.currency }}</td><td>{{ expense.refunded_minor|money:budget.currency }}</td><td><a href="{% url 'money:expense_detail' budget.pk expense.pk %}">View purchase {{ expense.pk }}</a></td></tr>{% empty %}<tr><td colspan="5">No expenses recorded for this month.</td></tr>{% endfor %}
+</tbody></table></div>
+{% include "money/pagination.html" %}
+{% endblock %}

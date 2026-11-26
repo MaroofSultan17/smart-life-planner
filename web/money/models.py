@@ -129,3 +129,46 @@ class Category(models.Model):
                 name="money_category_plan_max",
             ),
         ]
+
+
+class Expense(models.Model):
+    budget = models.ForeignKey(Budget, on_delete=models.PROTECT, related_name="expenses")
+    category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="expenses")
+    amount_minor = models.PositiveBigIntegerField()
+    spent_on = models.DateField()
+    description = models.CharField(max_length=500, blank=True)
+    revision = models.PositiveIntegerField(default=1)
+    create_token = models.UUIDField(editable=False)
+    last_save_token = models.UUIDField(editable=False)
+    deleted_at = models.DateTimeField(null=True, editable=False)
+
+    class Meta:
+        ordering = ("-spent_on", "-pk")
+        indexes = [models.Index(fields=["budget", "spent_on", "id"], name="money_expense_history")]
+        constraints = [
+            models.UniqueConstraint(fields=["budget", "create_token"], name="money_expense_replay"),
+            models.CheckConstraint(
+                condition=models.Q(amount_minor__gte=1, amount_minor__lte=MAX_AMOUNT_MINOR),
+                name="money_expense_amount_range",
+            ),
+        ]
+
+
+class Refund(models.Model):
+    expense = models.ForeignKey(Expense, on_delete=models.PROTECT, related_name="refunds")
+    amount_minor = models.PositiveBigIntegerField()
+    received_date = models.DateField()
+    create_token = models.UUIDField(editable=False)
+
+    class Meta:
+        ordering = ("-received_date", "-pk")
+        indexes = [
+            models.Index(fields=["expense", "received_date", "id"], name="money_refund_history")
+        ]
+        constraints = [
+            models.UniqueConstraint(fields=["expense", "create_token"], name="money_refund_replay"),
+            models.CheckConstraint(
+                condition=models.Q(amount_minor__gte=1, amount_minor__lte=MAX_AMOUNT_MINOR),
+                name="money_refund_amount_range",
+            ),
+        ]

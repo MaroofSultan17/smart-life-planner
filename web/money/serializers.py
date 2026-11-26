@@ -1,7 +1,8 @@
 from config.serializers import StrictIntegerField
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from money.models import Budget, Category, Income, OpeningBalance
+from money.models import Budget, Category, Expense, Income, OpeningBalance, Refund
 from money.rules import MAX_AMOUNT_MINOR, SOURCES
 
 
@@ -92,6 +93,8 @@ class FundsResponseDto(serializers.Serializer):
     currency = serializers.CharField()
     opening_minor = serializers.IntegerField(allow_null=True, default=None)
     income_minor = serializers.IntegerField(allow_null=True, default=None)
+    spending_minor = serializers.IntegerField(allow_null=True, default=None)
+    refunds_minor = serializers.IntegerField(allow_null=True, default=None)
     available_minor = serializers.IntegerField(allow_null=True, default=None)
     revision = serializers.IntegerField(allow_null=True, default=None)
 
@@ -121,15 +124,150 @@ class CategoryResponseDto(serializers.ModelSerializer):
         fields = ("id", "budget_id", "name", "planned_minor")
 
 
+class CategorySummaryDto(CategoryResponseDto):
+    spending_minor = serializers.IntegerField(read_only=True)
+    refunds_minor = serializers.IntegerField(read_only=True)
+    net_minor = serializers.IntegerField(read_only=True)
+    remaining_minor = serializers.IntegerField(read_only=True)
+
+    class Meta(CategoryResponseDto.Meta):
+        fields = CategoryResponseDto.Meta.fields + (
+            "spending_minor",
+            "refunds_minor",
+            "net_minor",
+            "remaining_minor",
+        )
+
+
+class PriorCategoryRefundDto(serializers.Serializer):
+    category_id = serializers.IntegerField()
+    name = serializers.CharField()
+    source_month = serializers.DateField()
+    refunds_minor = serializers.IntegerField()
+    net_minor = serializers.IntegerField()
+
+
+class RefundPageRequestDto(serializers.Serializer):
+    refund_page = serializers.IntegerField(
+        min_value=1,
+        max_value=1_000_000,
+        default=1,
+        help_text=(
+            "Earlier-month refund category groups, 25 per page; "
+            "kept separate from current categories."
+        ),
+    )
+
+
 class BudgetDetailResponseDto(serializers.Serializer):
     budget = BudgetResponseDto()
-    categories = CategoryResponseDto(many=True)
+    categories = CategorySummaryDto(many=True)
     currency = serializers.CharField()
     history_start = serializers.DateField()
     opening_minor = serializers.IntegerField()
     income_minor = serializers.IntegerField()
+    spending_minor = serializers.IntegerField()
+    refunds_minor = serializers.IntegerField()
+    net_spending_minor = serializers.IntegerField()
+    budget_remaining_minor = serializers.IntegerField(allow_null=True)
+    funds_revision = serializers.IntegerField()
+    prior_category_refunds = PriorCategoryRefundDto(many=True)
+    refund_page = serializers.IntegerField()
+    refund_pages = serializers.IntegerField()
+    prior_refund_category_count = serializers.IntegerField()
     available_minor = serializers.IntegerField()
     planned_minor = serializers.IntegerField()
     unallocated_minor = serializers.IntegerField(allow_null=True)
     over_limit_minor = serializers.IntegerField()
     over_funds_minor = serializers.IntegerField()
+
+
+class ExpenseWriteRequestDto(SaveRequestDto):
+    category_id = StrictIntegerField(min_value=1, max_value=9223372036854775807)
+    amount_minor = StrictIntegerField(min_value=1, max_value=MAX_AMOUNT_MINOR)
+    spent_on = serializers.DateField(
+        help_text="Within the source budget month, after history cutoff, not future."
+    )
+    description = serializers.CharField(
+        max_length=500, allow_blank=True, required=False, default=""
+    )
+    revision = StrictIntegerField(
+        min_value=1, help_text="Parent budget revision for creation; expense revision for editing."
+    )
+
+
+class ExpenseCreateRequestDto(ExpenseWriteRequestDto):
+    budget_id = StrictIntegerField(min_value=1, max_value=9223372036854775807)
+
+
+class ExpensePatchRequestDto(SaveRequestDto):
+    category_id = StrictIntegerField(min_value=1, max_value=9223372036854775807, required=False)
+    amount_minor = StrictIntegerField(min_value=1, max_value=MAX_AMOUNT_MINOR, required=False)
+    spent_on = serializers.DateField(required=False)
+    description = serializers.CharField(max_length=500, allow_blank=True, required=False)
+    revision = StrictIntegerField(min_value=1)
+
+
+class ExpenseRemovalRequestDto(serializers.Serializer):
+    revision = StrictIntegerField(
+        min_value=1, help_text="Current expense revision. Refunded purchases cannot be removed."
+    )
+
+
+class ExpenseListQueryDto(serializers.Serializer):
+    budget_id = serializers.IntegerField(min_value=1, max_value=9223372036854775807, required=False)
+
+
+class RefundRequestDto(SaveRequestDto):
+    amount_minor = StrictIntegerField(min_value=1, max_value=MAX_AMOUNT_MINOR)
+    received_date = serializers.DateField(
+        help_text="Actual receipt date, on/after purchase and through local current date."
+    )
+    revision = StrictIntegerField(min_value=1, help_text="Current source expense revision.")
+
+
+class ExpenseResponseDto(serializers.ModelSerializer):
+    budget_id = serializers.IntegerField(read_only=True)
+    category_id = serializers.IntegerField(read_only=True)
+    category_name = serializers.CharField(source="category.name")
+    currency = serializers.CharField(source="budget.currency")
+    refunded_minor = serializers.IntegerField(read_only=True)
+    refundable_minor = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Expense
+        fields = (
+            "id",
+            "budget_id",
+            "category_id",
+            "category_name",
+            "currency",
+            "amount_minor",
+            "spent_on",
+            "description",
+            "revision",
+            "refunded_minor",
+            "refundable_minor",
+            "deleted_at",
+        )
+
+    @extend_schema_field(serializers.IntegerField(min_value=0))
+    def get_refundable_minor(self, obj):
+        return obj.amount_minor - obj.refunded_minor
+
+
+class RefundResponseDto(serializers.ModelSerializer):
+    expense_id = serializers.IntegerField(read_only=True)
+    currency = serializers.CharField(source="expense.budget.currency")
+    expense_revision = serializers.IntegerField(source="expense.revision")
+
+    class Meta:
+        model = Refund
+        fields = (
+            "id",
+            "expense_id",
+            "currency",
+            "amount_minor",
+            "received_date",
+            "expense_revision",
+        )

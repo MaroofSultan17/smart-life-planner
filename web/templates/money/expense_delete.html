@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% load trip_money %}
+{% block title %}Remove expense · Smart Life Planner{% endblock %}
+{% block content %}<section class="account-panel auth-card" aria-labelledby="page-title"><h1 id="page-title">Remove this expense?</h1><p>{{ expense.category.name }} · {{ expense.spent_on }} · {{ expense.amount_minor|money:expense.budget.currency }}</p><p>This removes the purchase from recorded spending and recalculates later balances.</p>
+{% url 'money:expense_detail' expense.budget_id expense.pk as back_url %}
+{% if expense.refunded_minor %}<p class="alert alert-warning">This purchase has refunds and cannot be removed. Its linked history must stay intact.</p><a href="{{ back_url }}">Back to purchase</a>{% else %}{% include "accounts/form.html" with submit_label="Remove expense" pending_label="Removing…" cancel_url=back_url %}{% endif %}
+</section>{% endblock %}

@@ -12,11 +12,14 @@
   <dl class="row mb-0">
     <dt class="col-sm-6">Opening funds · {{ opening.start_date }}</dt><dd class="col-sm-6">{{ opening_minor|money:currency }}</dd>
     <dt class="col-sm-6">Money received through {{ as_of }}</dt><dd class="col-sm-6">{{ income_minor|money:currency }}</dd>
+    <dt class="col-sm-6">Actual spending</dt><dd class="col-sm-6">{{ spending_minor|money:currency }}</dd>
+    <dt class="col-sm-6">Refunds received</dt><dd class="col-sm-6">{{ refunds_minor|money:currency }}</dd>
   </dl>
   <a href="{% url 'money:opening_balance_set' %}">Correct opening amount</a>
 </section>
+{% if available_minor < 0 %}<p class="alert alert-warning">Recorded spending exceeds your funds. The negative balance above is your shortage.</p>{% endif %}
 <p>Plans and trip estimates do not change these funds.</p>
-<h2>Received money</h2>
+<h2>Income receipts</h2>
 <div class="table-responsive"><table class="table"><caption>Recorded receipts through {{ as_of }}. Carry-forward is not income.</caption><thead><tr><th scope="col">Date</th><th scope="col">Source</th><th scope="col" class="text-end">Amount</th></tr></thead><tbody>
 {% for income in page %}<tr><td>{{ income.received_date }}</td><td>{{ income.get_source_display }}</td><td class="text-end">{{ income.amount_minor|money:currency }}</td></tr>{% empty %}<tr><td colspan="3">No received money recorded. Expected salary is not added automatically.</td></tr>{% endfor %}
 </tbody></table></div>

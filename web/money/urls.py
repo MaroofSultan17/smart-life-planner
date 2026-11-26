@@ -4,6 +4,28 @@ from money import views
 
 app_name = "money"
 urlpatterns = [
+    path("budgets/<int:budget_id>/expenses/", views.expense_list, name="expense_list"),
+    path("budgets/<int:budget_id>/expenses/new/", views.expense_create, name="expense_create"),
+    path(
+        "budgets/<int:budget_id>/expenses/<int:expense_id>/",
+        views.expense_detail,
+        name="expense_detail",
+    ),
+    path(
+        "budgets/<int:budget_id>/expenses/<int:expense_id>/edit/",
+        views.expense_edit,
+        name="expense_edit",
+    ),
+    path(
+        "budgets/<int:budget_id>/expenses/<int:expense_id>/delete/",
+        views.expense_delete,
+        name="expense_delete",
+    ),
+    path(
+        "budgets/<int:budget_id>/expenses/<int:expense_id>/refunds/new/",
+        views.refund_create,
+        name="refund_create",
+    ),
     path("funds/", views.funds_detail, name="funds_detail"),
     path("funds/opening-balance/", views.opening_balance_set, name="opening_balance_set"),
     path("funds/income/new/", views.income_create, name="income_create"),

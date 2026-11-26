@@ -30,6 +30,7 @@ from money.serializers import (
     IncomeResponseDto,
     OpeningBalanceRequestDto,
     OpeningBalanceResponseDto,
+    RefundPageRequestDto,
 )
 
 ERRORS = {code: ApiErrorResponseDto for code in (400, 403, 404, 405, 409, 415, 422, 500, 503)}
@@ -41,7 +42,7 @@ RULES = (
     "Money is exact PKR integer minor units (100 = PKR 1.00); per amount maximum 1,000,000,000. "
     "Owner and derived totals supplied by clients are ignored. Writes are atomic. "
     "Supply a new UUID save_token per intentional submission; repeating it with the same "
-    "values returns the prior save. Changed values or a stale parent revision return 409. "
+    "values returns the prior save. Changed values or a stale required revision return 409. "
     "Approximate write throttle 30/min per user. Plans do not deduct available cash. "
     "Staff status alone grants no access to another user's money. "
 )
@@ -87,7 +88,7 @@ class FundsView(MoneyApiMixin, APIView):
     @extend_schema(
         operation_id="funds_retrieve",
         tags=["Funds"],
-        summary="Your opening funds and received balance",
+        summary="Your recorded funds and balance",
         description=RULES
         + (
             "Returns null opening/totals until initialized, never invented zeros on read failure. "
@@ -228,19 +229,25 @@ class BudgetDetailView(MoneyApiMixin, APIView):
 
     @extend_schema(
         operation_id="budgets_retrieve",
+        parameters=[RefundPageRequestDto],
         tags=["Budgets"],
         summary="Month, carry-forward and category plans",
         description=RULES
         + (
-            "Opening derives from opening funds plus receipts before this month; no synthetic "
-            "carry income. First month identifies its partial-history cutoff. Includes at most "
-            "200 categories and exact over-limit/over-funds warnings."
+            "Opening derives from earlier funds, income, spending and refunds, without synthetic "
+            "carry income. Shows net category actuals and exact planning warnings. Earlier-month "
+            "refund categories stay separate, 25 groups/page via refund_page. funds_revision "
+            "covers historical changes; the first month identifies its history cutoff."
         ),
         responses={200: BudgetDetailResponseDto, **ERRORS},
     )
     def get(self, request, budget_id):
+        query = RefundPageRequestDto(data=request.query_params)
+        query.is_valid(raise_exception=True)
         return Response(
-            BudgetDetailResponseDto(services.budget_summary(request.user, self.get_object())).data
+            BudgetDetailResponseDto(
+                services.budget_summary(request.user, self.get_object(), **query.validated_data)
+            ).data
         )
 
     @extend_schema(
@@ -385,7 +392,7 @@ class CategoryDetailView(MoneyApiMixin, APIView):
         + (
             "Supply current parent revision in JSON body. Other is protected. Releases the "
             "plan without changing cash. No token required; replay after removal is 404. "
-            "No GET deletion."
+            "Moves purchases and linked refund attribution to Other atomically. No GET deletion."
         ),
         request=CategoryRemovalRequestDto,
         responses={204: None, **ERRORS},
