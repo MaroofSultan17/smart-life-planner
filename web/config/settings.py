@@ -120,6 +120,12 @@ SPECTACULAR_SETTINGS = {
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 SECURE_SSL_REDIRECT = not DEBUG
+# Vercel sets VERCEL=1, terminates HTTPS and overwrites these headers, so they are trusted there.
+# Elsewhere only the direct peer is trusted.
+ON_VERCEL = os.environ.get("VERCEL") == "1"
+if ON_VERCEL:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+CLIENT_IP_META = "HTTP_X_REAL_IP" if ON_VERCEL else "REMOTE_ADDR"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
 

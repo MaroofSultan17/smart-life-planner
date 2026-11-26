@@ -2,6 +2,7 @@ import math
 from datetime import timedelta
 from functools import wraps
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import F
 from django.shortcuts import render
@@ -56,7 +57,7 @@ def limit_auth_attempts(view=None, *, signup=False):
             if request.method != "POST":
                 return view_func(request, *args, **kwargs)
 
-            identifiers = ["ip:" + request.META.get("REMOTE_ADDR", "unknown")]
+            identifiers = ["ip:" + request.META.get(settings.CLIENT_IP_META, "unknown")]
             scope, duration = ("signup", 3600) if signup else ("login", 900)
             if not signup:
                 identifiers.append("account:" + request.POST.get("username", "").strip().lower())

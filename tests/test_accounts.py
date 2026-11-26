@@ -238,6 +238,14 @@ def test_login_limits_account_and_peer_independently(vary):
         assert response.status_code == (200 if index < 5 else 429)
 
 
+@pytest.mark.django_db
+def test_login_limit_uses_the_configured_client_ip_header(settings):
+    settings.CLIENT_IP_META = "HTTP_X_REAL_IP"
+    for index in range(6):
+        client = Client(REMOTE_ADDR="10.0.0.1", HTTP_X_REAL_IP=f"192.0.2.{index}")
+        assert login(client, f"person{index}@example.com", "wrong").status_code == 200
+
+
 def test_admin_respects_model_permissions_and_prevents_privilege_escalation(client, user):
     users_url = reverse("admin:accounts_user_changelist")
     client.force_login(user)

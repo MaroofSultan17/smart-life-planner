@@ -107,7 +107,7 @@ docker compose run --rm web python tools/check.py      # lint, format, Django ch
 docker compose run --rm web python -m pytest -q          # tests only
 ```
 
-Result on 2026-11-26: **148 passed**.
+Result on 2026-11-26: **149 passed**.
 
 | File | What it checks |
 |---|---|
@@ -163,16 +163,32 @@ docker run --rm --env-file .env.prod -e DATABASE_URL="<direct Neon URL>" \
 Production needs `DJANGO_DEBUG=0`, a private `DJANGO_SECRET_KEY`, the real host in
 `DJANGO_ALLOWED_HOSTS`, and HTTPS (HTTP redirects to HTTPS).
 
+## Deploy on Vercel
+
+Vercel finds `web/manage.py`, installs the dependencies listed in `pyproject.toml`, runs
+`vercel.json`'s build command (`npm ci && npm run build` for CSS/JS) and collects static files.
+In Project Settings → Environment Variables add `DJANGO_DEBUG=0`, `DJANGO_SECRET_KEY`,
+`DJANGO_ALLOWED_HOSTS=.vercel.app` (plus any custom domain) and the pooled Neon `DATABASE_URL`.
+On Vercel (`VERCEL=1`) Django trusts Vercel's `X-Forwarded-Proto` for HTTPS and `X-Real-IP` for
+login limits. Run migrations yourself against the direct Neon URL before the first deploy.
+When a runtime dependency changes, update both `pyproject.toml` and `requirements.in`.
+
+## CI
+
+`.github/workflows/ci.yml` runs on pushes to `main`/`dev` and on pull requests. It builds the
+Docker image and runs `tools/check.py` against a throwaway Postgres, exactly like the local check.
+
 ## Security
 
 Login allows five failed attempts per account or IP in 15 minutes; signup five per IP per hour.
-Only the direct peer IP is trusted, so review this behind a proxy. Swagger needs a staff session.
+Locally only the direct peer IP is trusted; on Vercel the client IP comes from `X-Real-IP`.
+Swagger needs a staff session.
 Staff need model permissions to manage users; only superusers change privileges.
 
 ## Limitations
 
 * No password reset, account deletion or live fares.
-* The container runs Django's `runserver`; a production web server and host are not set up yet.
+* The Docker container runs Django's `runserver` and is for local use; production is Vercel.
 * HSTS is off until the final HTTPS host is confirmed.
 * Health checks liveness only, not the database.
 * Monthly budget, salary and expense features are planned, not built.
