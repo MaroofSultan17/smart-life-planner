@@ -1,4 +1,5 @@
 import uuid
+from collections import defaultdict
 from datetime import timedelta
 
 from currency import CURRENCY_MINOR_DIGITS
@@ -60,7 +61,7 @@ def _advance(record, token=None):
 
 def _check_balance(funds):
     # Group by date so historical edits validate every daily closing balance, not just today's.
-    movements = {}
+    movements = defaultdict(int)  # signed minor units per day
     sources = [
         (funds.income.all(), "received_date", 1),
         (
@@ -80,7 +81,7 @@ def _check_balance(funds):
     ]
     for records, field, sign in sources:
         for row in records.order_by().values(field).annotate(total=Sum("amount_minor")):
-            movements[row[field]] = movements.get(row[field], 0) + sign * row["total"]
+            movements[row[field]] += sign * row["total"]
     balance = funds.amount_minor
     for day in sorted(movements):
         balance += movements[day]
