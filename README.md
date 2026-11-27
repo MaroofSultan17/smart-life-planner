@@ -30,7 +30,11 @@ months and category amounts without deducting cash. Staff manage catalogue price
 defaults with model permissions. Actual expenses and linked partial/full refunds now update
 funds and monthly/category totals. Dashboard is the default login destination: select a month,
 compare plans with net actuals, inspect exact totals and open recent expenses. Trips remains
-available without setting up money. Allocation and money PDFs follow later.
+available without setting up money. An optional allocation helper on each budget suggests
+needs/wants/savings targets from a base you choose; you still type every category amount and
+nothing is split equally. Each budget month can be previewed and downloaded as a money PDF.
+Settings holds a preferred currency (PKR, USD, EUR, GBP, AED, SAR) for new funds and budgets.
+Existing records keep their currency, histories stay separate and nothing is converted. Trips stay PKR.
 
 Money history starts on your chosen opening date. Receipts must be between that date and the
 current date in Asia/Karachi. Calendar months inherit earlier recorded funds; carry is never a
@@ -68,7 +72,7 @@ web/accounts    signup, login, settings, rate limits, staff controls
 web/trips       models, calculator, optimizer, services, pages, API, seed command
 web/reports     report model, PDF rendering, pages, API
 web/money       opening funds, receipts, monthly/category plans, shared mutations, pages and API
-web/currency.py exact amount parsing and PKR display
+web/currency.py exact amount parsing and currency display
 web/templates   Django templates
 assets          SCSS, JavaScript and fonts, built by Docker
 tests           pytest suite
@@ -135,13 +139,18 @@ replay/concurrency, category lifecycle, rollback, errors and bounded category qu
 category moves, zero/negative balances, replay, ownership, CSRF and concurrent refund protection.
 `test_money_dashboard.py` checks selected-period totals, empty/error states, stable recent rows,
 owner isolation, bounded queries and chart/picker limits.
+`test_allocation.py` checks exact group targets, user-entered plans, stale/foreign rejection,
+replay and rollback. `test_money_delivery.py` covers currency preference, money PDF history,
+stale sources, multi page output and report API ownership/CSRF.
 
 ## PDF reports
 
 Open a saved trip, choose **Preview PDF** to check it, then **Download PDF**. The PDF holds the
 trip details, every cost line, total, per person, budget, verdict and itinerary, with a footer and
 page number on every page. Downloading the same revision again returns the same file.
-Saved reports are listed under Reports.
+Saved reports are listed under Reports. Money PDFs work the same way from a budget month: the
+preview carries a source token, and any later change to funds, carry or refunds asks you to
+preview again instead of printing stale totals.
 
 Screenshots and sample output are not included yet.
 
@@ -168,6 +177,9 @@ Session login and CSRF are required. Swagger with full request/response details 
 | GET, PUT | /api/v1/budgets/{id}/ | Funds breakdown, categories or planning limit update |
 | GET, POST | /api/v1/budgets/{id}/categories/ | List or add categories |
 | GET, PUT, PATCH, DELETE | /api/v1/budgets/{id}/categories/{category_id}/ | Owned category lifecycle |
+| POST | /api/v1/budgets/{id}/allocation/preview/ | Preview category plan replacements; no write |
+| POST | /api/v1/budgets/{id}/allocation/apply/ | Apply reviewed category plans atomically |
+| GET | /api/v1/reports/budgets/{id}/ | Money report preview and source token |
 | GET, POST | /api/v1/expenses/ | Own expenses, optional budget_id filter |
 | GET, PUT, PATCH, DELETE | /api/v1/expenses/{id}/ | Purchase and safe correction/removal |
 | GET, POST | /api/v1/expenses/{id}/refunds/ | Actual received partial/full refunds |
@@ -233,7 +245,7 @@ Staff need model permissions to manage users; only superusers change privileges.
 * The Docker container runs Django's `runserver` and is for local use; production is Vercel.
 * HSTS is off until the final HTTPS host is confirmed.
 * Health checks liveness only, not the database.
-* Dashboard trends, allocation helper, money PDF and currency settings remain later scope.
+* Dashboard trends remain later scope. No currency conversion between records.
 * Income correction/removal is not exposed. Opening amount can be corrected; its history date stays fixed.
 * Refunds cannot be edited/removed. Purchases with refunds cannot be removed or reduced below their refunded total.
 * Unrefunded removal excludes spending/history; a replay record remains so old submissions cannot restore it.

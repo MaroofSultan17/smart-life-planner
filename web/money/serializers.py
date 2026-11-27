@@ -1,4 +1,5 @@
 from config.serializers import StrictIntegerField
+from currency import CURRENCY_MINOR_DIGITS
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
@@ -16,6 +17,7 @@ class SaveRequestDto(serializers.Serializer):
 
 
 class OpeningBalanceRequestDto(SaveRequestDto):
+    currency = serializers.ChoiceField(choices=list(CURRENCY_MINOR_DIGITS), required=False)
     amount_minor = StrictIntegerField(min_value=0, max_value=MAX_AMOUNT_MINOR)
     start_date = serializers.DateField(
         help_text="History cutoff, 1900-01-01 through local current date; immutable after creation."
@@ -26,6 +28,7 @@ class OpeningBalanceRequestDto(SaveRequestDto):
 
 
 class IncomeRequestDto(SaveRequestDto):
+    currency = serializers.ChoiceField(choices=list(CURRENCY_MINOR_DIGITS), required=False)
     amount_minor = StrictIntegerField(min_value=1, max_value=MAX_AMOUNT_MINOR)
     received_date = serializers.DateField(
         help_text="Actual receipt date, from your history cutoff through local current date."
@@ -35,6 +38,7 @@ class IncomeRequestDto(SaveRequestDto):
 
 
 class BudgetRequestDto(SaveRequestDto):
+    currency = serializers.ChoiceField(choices=list(CURRENCY_MINOR_DIGITS), required=False)
     month = serializers.DateField(
         help_text=(
             "First day of calendar month, 1900–2100; cannot precede opening month. "
@@ -72,6 +76,7 @@ class CategoryRemovalRequestDto(serializers.Serializer):
 
 
 class AsOfRequestDto(serializers.Serializer):
+    currency = serializers.ChoiceField(choices=list(CURRENCY_MINOR_DIGITS), required=False)
     as_of = serializers.DateField(
         required=False,
         help_text=(
@@ -292,6 +297,7 @@ class DashboardChartSeriesDto(serializers.Serializer):
 
 
 class DashboardChartDto(serializers.Serializer):
+    currency = serializers.CharField()
     labels = serializers.ListField(child=serializers.CharField(), max_length=12)
     series = DashboardChartSeriesDto(many=True)
 

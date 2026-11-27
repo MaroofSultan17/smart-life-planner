@@ -1,6 +1,7 @@
 import logging
 from smtplib import SMTPException
 
+from currency import CURRENCY_MINOR_DIGITS
 from django import forms
 from django.contrib.auth.forms import (
     AdminPasswordChangeForm,
@@ -132,3 +133,15 @@ class AccountAdminPasswordChangeForm(AdminPasswordChangeForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         configure_fields(self)
+
+
+class CurrencyPreferenceForm(forms.Form):
+    preferred_currency = forms.ChoiceField(
+        choices=[(code, code) for code in CURRENCY_MINOR_DIGITS],
+        label="Currency for new money records",
+        widget=forms.Select(attrs={"class": "form-select"}),
+        help_text=(
+            "Existing records keep their currency. Funds stay separate; no conversion. Trips "
+            "remain PKR."
+        ),
+    )

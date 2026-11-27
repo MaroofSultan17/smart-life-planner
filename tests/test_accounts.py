@@ -143,7 +143,7 @@ def test_settings_only_displays_the_current_account(client, user):
     assert b"traveller@example.com" in response.content
     assert b"other@example.com" not in response.content
     assert (
-        client.post(reverse("accounts:settings"), {"email": "other@example.com"}).status_code == 405
+        client.post(reverse("accounts:settings"), {"email": "other@example.com"}).status_code == 422
     )
 
 

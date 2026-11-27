@@ -26,6 +26,7 @@ def category_chart(summary):
     if not rows:
         return None
     return {
+        "currency": summary["currency"],
         "labels": [row["label"] for row in rows],
         "series": [
             {
@@ -57,7 +58,7 @@ def dashboard_summary(owner, *, budget_id=None, refund_page=1):
             "recent_expenses": [],
             "chart": None,
             "funds_initialized": OpeningBalance.objects.filter(
-                owner=owner, currency="PKR"
+                owner=owner, currency=owner.preferred_currency
             ).exists(),
         }
     periods = list(budgets[:24])

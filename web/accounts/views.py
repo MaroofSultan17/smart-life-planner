@@ -8,18 +8,19 @@ from django.contrib.auth.views import (
     PasswordResetConfirmView,
     PasswordResetView,
 )
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, InterfaceError, OperationalError, transaction
 from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_GET
-from django.views.generic import CreateView, TemplateView
+from django.views.decorators.http import require_http_methods
+from django.views.generic import CreateView, FormView
 
 from accounts.forms import (
     AccountPasswordChangeForm,
     AccountPasswordResetForm,
     AccountSetPasswordForm,
+    CurrencyPreferenceForm,
     LoginForm,
     SignupForm,
 )
@@ -102,6 +103,25 @@ class AccountPasswordChangeView(PasswordChangeView):
         return response
 
 
-@method_decorator([login_required, require_GET, never_cache], name="dispatch")
-class SettingsView(TemplateView):
+@method_decorator(
+    [login_required, require_http_methods(["GET", "POST"]), never_cache], name="dispatch"
+)
+class SettingsView(FormView):
     template_name = "accounts/settings.html"
+    form_class = CurrencyPreferenceForm
+    success_url = reverse_lazy("accounts:settings")
+
+    def get_initial(self):
+        return {"preferred_currency": self.request.user.preferred_currency}
+
+    def form_valid(self, form):
+        try:
+            User.objects.filter(pk=self.request.user.pk).update(**form.cleaned_data)
+        except OperationalError, InterfaceError:
+            form.add_error(None, "Currency could not be saved. Reload and try again.")
+            return self.render_to_response(self.get_context_data(form=form), status=503)
+        messages.success(self.request, "Currency preference saved. Existing records are unchanged.")
+        return super().form_valid(form)
+
+    def form_invalid(self, form):
+        return self.render_to_response(self.get_context_data(form=form), status=422)

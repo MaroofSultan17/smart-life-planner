@@ -44,7 +44,7 @@ function drawChart() {
       indexAxis: "y", responsive: true, maintainAspectRatio: false,
       animation: preference.matches ? false : {duration: chartDuration()},
       scales: {
-        x: {beginAtZero: true, title: {display: true, text: "PKR"}, ticks: {callback: value => scale.format(value / 100)}},
+        x: {beginAtZero: true, title: {display: true, text: payload.currency}, ticks: {callback: value => scale.format(value / 100)}},
         y: {grid: {display: false}, ticks: {callback(value) {
           const label = this.getLabelForValue(value);
           const limit = this.chart.width < 480 ? 18 : 28;

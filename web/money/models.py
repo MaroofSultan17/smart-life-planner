@@ -1,3 +1,4 @@
+from currency import CURRENCY_MINOR_DIGITS
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -19,7 +20,10 @@ class OpeningBalance(models.Model):
             models.UniqueConstraint(
                 fields=["owner", "currency"], name="money_opening_owner_currency"
             ),
-            models.CheckConstraint(condition=models.Q(currency="PKR"), name="money_opening_pkr"),
+            models.CheckConstraint(
+                condition=models.Q(currency__in=list(CURRENCY_MINOR_DIGITS)),
+                name="money_opening_currency",
+            ),
             models.CheckConstraint(
                 condition=models.Q(amount_minor__lte=MAX_AMOUNT_MINOR),
                 name="money_opening_amount_max",
@@ -83,6 +87,7 @@ class Budget(models.Model):
     month = models.DateField()
     planned_limit_minor = models.PositiveBigIntegerField(null=True, blank=True)
     revision = models.PositiveIntegerField(default=1)
+    allocation_plan = models.JSONField(default=dict, blank=True)
     create_token = models.UUIDField(editable=False)
     last_save_token = models.UUIDField(editable=False)
 
@@ -93,7 +98,10 @@ class Budget(models.Model):
                 fields=["owner", "currency", "month"], name="money_budget_period"
             ),
             models.UniqueConstraint(fields=["owner", "create_token"], name="money_budget_replay"),
-            models.CheckConstraint(condition=models.Q(currency="PKR"), name="money_budget_pkr"),
+            models.CheckConstraint(
+                condition=models.Q(currency__in=list(CURRENCY_MINOR_DIGITS)),
+                name="money_budget_currency",
+            ),
             models.CheckConstraint(condition=models.Q(month__day=1), name="money_budget_first_day"),
             models.CheckConstraint(
                 condition=models.Q(planned_limit_minor__isnull=True)

@@ -42,7 +42,11 @@ ERRORS[429] = OpenApiResponse(
 )
 RULES = (
     "Active same-origin session required; writes need CSRF. Foreign records are 404. "
-    "Money is exact PKR integer minor units (100 = PKR 1.00); per amount maximum 1,000,000,000. "
+    "Money is exact integer minor units in the record currency (100 = 1.00); maximum "
+    "1,000,000,000. "
+    "PKR, USD, EUR, GBP, AED and SAR histories stay separate; no conversion. New funds/budgets "
+    "default to the user's preference unless currency is supplied. Existing records retain "
+    "currency. "
     "Owner and derived totals supplied by clients are ignored. Writes are atomic. "
     "Supply a new UUID save_token per intentional submission; repeating it with the same "
     "values returns the prior save. Changed values or a stale required revision return 409. "
@@ -167,7 +171,8 @@ class OpeningBalanceView(MoneyApiMixin, APIView):
     def put(self, request):
         dto = OpeningBalanceRequestDto(data=request.data)
         dto.is_valid(raise_exception=True)
-        exists = OpeningBalance.objects.filter(owner=request.user, currency="PKR").exists()
+        currency = services.selected_currency(request.user, dto.validated_data.get("currency"))
+        exists = OpeningBalance.objects.filter(owner=request.user, currency=currency).exists()
         funds = services.set_opening_balance(owner=request.user, **dto.validated_data)
         return Response(OpeningBalanceResponseDto(funds).data, status=200 if exists else 201)
 

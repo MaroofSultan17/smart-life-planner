@@ -1,9 +1,19 @@
 from django.urls import path
 
-from money import api_views, expense_api_views
+from money import allocation_api, api_views, expense_api_views
 
 app_name = "money_api"
 urlpatterns = [
+    path(
+        "budgets/<int:budget_id>/allocation/preview/",
+        allocation_api.AllocationPreviewView.as_view(),
+        name="allocation-preview",
+    ),
+    path(
+        "budgets/<int:budget_id>/allocation/apply/",
+        allocation_api.AllocationApplyView.as_view(),
+        name="allocation-apply",
+    ),
     path("dashboard/", api_views.DashboardView.as_view(), name="dashboard-detail"),
     path("expenses/", expense_api_views.ExpenseListView.as_view(), name="expense-list"),
     path(

@@ -3,6 +3,7 @@ import uuid
 from datetime import date
 from functools import partial, wraps
 
+from currency import CURRENCY_MINOR_DIGITS
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
@@ -55,10 +56,11 @@ def _text(value):
     return f"{whole}.{fraction:02d}"
 
 
-def _form(request, form_class, initial, operation, *, title, back_url):
+def _form(request, form_class, initial, operation, *, title, back_url, currency="PKR"):
     form = form_class(
         request.POST if request.method == "POST" else None,
         initial={"save_token": uuid.uuid4(), **initial},
+        currency=currency,
     )
     code = 200
     if request.method == "POST" and form.is_valid():
@@ -94,7 +96,7 @@ def funds_detail(request):
     as_of = request.GET.get("as_of")
     try:
         as_of = date.fromisoformat(as_of) if as_of else None
-        summary = services.funds_summary(request.user, as_of)
+        summary = services.funds_summary(request.user, as_of, currency=request.GET.get("currency"))
     except ValueError, MoneyInputError:
         return render(
             request,
@@ -104,14 +106,28 @@ def funds_detail(request):
         )
     records = Income.objects.filter(funds=summary["opening"], received_date__lte=summary["as_of"])
     page = Paginator(records, 25).get_page(request.GET.get("page"))
-    return render(request, "money/funds.html", {**summary, "page": page})
+    return render(
+        request,
+        "money/funds.html",
+        {**summary, "page": page, "currencies": list(CURRENCY_MINOR_DIGITS)},
+    )
 
 
 @money_page
 @require_http_methods(["GET", "POST"])
 def opening_balance_set(request):
-    funds = OpeningBalance.objects.filter(owner=request.user, currency="PKR").first()
+    try:
+        currency = services.selected_currency(request.user, request.GET.get("currency"))
+    except MoneyInputError:
+        return render(
+            request,
+            "money/unavailable.html",
+            {"notice": "Choose a supported currency."},
+            status=422,
+        )
+    funds = OpeningBalance.objects.filter(owner=request.user, currency=currency).first()
     initial = {
+        "currency": currency,
         "amount_minor": _text(funds.amount_minor) if funds else "0.00",
         "start_date": funds.start_date if funds else timezone.localdate(),
         "revision": funds.revision if funds else 0,
@@ -121,24 +137,35 @@ def opening_balance_set(request):
         OpeningBalanceForm,
         initial,
         lambda **values: services.set_opening_balance(owner=request.user, **values),
-        title="Correct opening funds" if funds else "Set opening funds",
-        back_url="money:funds_detail",
+        title=f"Correct opening funds ({currency})" if funds else f"Set opening funds ({currency})",
+        back_url=reverse("money:funds_detail") + f"?currency={currency}",
+        currency=currency,
     )
 
 
 @money_page
 @require_http_methods(["GET", "POST"])
 def income_create(request):
-    funds = OpeningBalance.objects.filter(owner=request.user, currency="PKR").first()
+    try:
+        currency = services.selected_currency(request.user, request.GET.get("currency"))
+    except MoneyInputError:
+        return render(
+            request,
+            "money/unavailable.html",
+            {"notice": "Choose a supported currency."},
+            status=422,
+        )
+    funds = OpeningBalance.objects.filter(owner=request.user, currency=currency).first()
     if funds is None:
-        return redirect("money:opening_balance_set")
+        return redirect(reverse("money:opening_balance_set") + f"?currency={currency}")
     return _form(
         request,
         IncomeForm,
-        {"revision": funds.revision, "received_date": timezone.localdate()},
+        {"currency": currency, "revision": funds.revision, "received_date": timezone.localdate()},
         lambda **values: services.add_income(owner=request.user, **values),
         title="Add received money",
-        back_url="money:funds_detail",
+        back_url=reverse("money:funds_detail") + f"?currency={currency}",
+        currency=currency,
     )
 
 
@@ -157,10 +184,11 @@ def budget_create(request):
     return _form(
         request,
         BudgetForm,
-        {"month": timezone.localdate().replace(day=1)},
+        {"currency": request.user.preferred_currency, "month": timezone.localdate().replace(day=1)},
         lambda **values: services.create_budget(owner=request.user, **values),
         title="Create monthly budget",
         back_url="money:budget_list",
+        currency=request.user.preferred_currency,
     )
 
 
@@ -191,6 +219,7 @@ def budget_edit(request, budget_id):
         lambda **values: services.update_budget(owner=request.user, budget_id=budget.pk, **values),
         title="Edit planning limit",
         back_url=budget_url(budget.pk),
+        currency=budget.currency,
     )
 
 
@@ -217,6 +246,7 @@ def budget_categories(request, budget_id, category_id=None):
         ),
         title="Edit category" if category else "Add category",
         back_url=budget_url(budget.pk),
+        currency=budget.currency,
     )
 
 
@@ -358,6 +388,7 @@ def refund_create(request, budget_id, expense_id):
         lambda **values: services.add_refund(owner=request.user, expense_id=expense.pk, **values),
         title=f"Record refund · {expense.category.name}",
         back_url=expense_url(expense),
+        currency=expense.budget.currency,
     )
 
 

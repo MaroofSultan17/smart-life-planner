@@ -11,8 +11,8 @@
     {% for report in page %}
     <li data-reveal style="--i: {{ forloop.counter0 }}"><div class="saved-trip-card report-card">
       <span class="saved-trip-avatar" aria-hidden="true">PDF</span>
-      <span class="saved-trip-main"><span class="saved-trip-name">{{ report.snapshot.trip.destination.name }} from {{ report.snapshot.trip.departure_city }}</span>
-        <span class="text-body-secondary">Revision {{ report.source_revision }} · generated {{ report.generated_at|date:"Y-m-d H:i" }} · {{ report.snapshot.trip.total_minor|money:report.currency }}</span></span>
+      <span class="saved-trip-main"><span class="saved-trip-name">{% if report.kind == 'budget' %}Money report · {{ report.snapshot.month }} · {{ report.currency }}{% else %}{{ report.snapshot.trip.destination.name }} from {{ report.snapshot.trip.departure_city }}{% endif %}</span>
+        <span class="text-body-secondary">Revision {{ report.source_revision }} · generated {{ report.generated_at|date:"Y-m-d H:i" }} · {% if report.kind == 'budget' %}Closing {{ report.snapshot.available_minor|money:report.currency }}{% else %}{{ report.snapshot.trip.total_minor|money:report.currency }}{% endif %}</span></span>
       <a class="btn btn-sm btn-primary" href="{{ report.get_download_url }}">Download PDF</a>
     </div></li>
     {% endfor %}
@@ -21,9 +21,10 @@
   <div class="trip-empty-state mt-4">
     <span class="empty-state-mark" aria-hidden="true">{% include "includes/brand_mark.html" %}</span>
     <h2 class="h5">No reports yet</h2>
-    <p class="text-body-secondary">Save a trip, then choose Download PDF on it. Each saved version gets its own report.</p>
+    <p class="text-body-secondary">Open a saved trip or budget to generate a PDF. Each report keeps its original snapshot.</p>
     <a href="{% url 'trips:trip_list' %}">Go to your trips <span aria-hidden="true">→</span></a>
   </div>
   {% endif %}
+  {% if page.has_other_pages %}<nav class="mt-4" aria-label="Report history pages">{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Previous</a>{% endif %} Page {{ page.number }} of {{ page.paginator.num_pages }} {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Next</a>{% endif %}</nav>{% endif %}
 </section>
 {% endblock %}

@@ -3,8 +3,9 @@
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between gap-3 align-items-center mb-4">
   <div><p class="eyebrow">Your money</p><h1>Funds</h1></div>
-  {% if opening %}<a class="btn btn-primary" href="{% url 'money:income_create' %}">Add received money</a>{% endif %}
+  {% if opening %}<a class="btn btn-primary" href="{% url 'money:income_create' %}?currency={{ currency }}">Add received money</a>{% endif %}
 </div>
+<form method="get" class="d-flex flex-wrap gap-2 mb-4"><div><label for="funds-currency" class="form-label">Funds currency</label><select class="form-select" name="currency" id="funds-currency">{% for code in currencies %}<option{% if code == currency %} selected{% endif %}>{{ code }}</option>{% endfor %}</select></div><button type="submit" class="btn btn-outline-primary align-self-end">View funds</button></form>
 {% if opening %}
 <section class="auth-card mb-4" aria-labelledby="balance-title">
   <h2 id="balance-title">Available funds · {{ as_of }}</h2>
@@ -15,7 +16,7 @@
     <dt class="col-sm-6">Actual spending</dt><dd class="col-sm-6">{{ spending_minor|money:currency }}</dd>
     <dt class="col-sm-6">Refunds received</dt><dd class="col-sm-6">{{ refunds_minor|money:currency }}</dd>
   </dl>
-  <a href="{% url 'money:opening_balance_set' %}">Correct opening amount</a>
+  <a href="{% url 'money:opening_balance_set' %}?currency={{ currency }}">Correct opening amount</a>
 </section>
 {% if available_minor < 0 %}<p class="alert alert-warning">Recorded spending exceeds your funds. The negative balance above is your shortage.</p>{% endif %}
 <p>Plans and trip estimates do not change these funds.</p>
@@ -25,7 +26,7 @@
 </tbody></table></div>
 {% include "money/pagination.html" %}
 {% else %}
-<section class="auth-card"><h2>Start with what you have</h2><p>Record money already held, including zero. Add later receipts separately.</p><a class="btn btn-primary" href="{% url 'money:opening_balance_set' %}">Set opening funds</a></section>
+<section class="auth-card"><h2>Start with what you have</h2><p>Record money already held, including zero. Add later receipts separately.</p><a class="btn btn-primary" href="{% url 'money:opening_balance_set' %}?currency={{ currency }}">Set opening funds</a></section>
 {% endif %}
 <p class="mt-4"><a href="{% url 'money:budget_list' %}">View monthly budgets</a></p>
 {% endblock %}

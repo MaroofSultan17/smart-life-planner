@@ -1,6 +1,7 @@
 import uuid
 from datetime import timedelta
 
+from currency import CURRENCY_MINOR_DIGITS
 from django.contrib.auth import get_user_model
 from django.core.paginator import Paginator
 from django.db import transaction
@@ -30,8 +31,17 @@ def _same(record, fields):
     return record
 
 
-def _funds(owner, *, lock=False):
-    records = OpeningBalance.objects.filter(owner=owner, currency="PKR")
+def selected_currency(owner, currency=None):
+    currency = owner.preferred_currency if currency is None else currency
+    if not isinstance(currency, str) or currency not in CURRENCY_MINOR_DIGITS:
+        raise MoneyInputError({"currency": "Choose a supported currency."})
+    return currency
+
+
+def _funds(owner, *, currency=None, lock=False):
+    records = OpeningBalance.objects.filter(
+        owner=owner, currency=selected_currency(owner, currency)
+    )
     if lock:
         records = records.select_for_update()
     return records.first()
@@ -54,11 +64,19 @@ def _check_balance(funds):
     sources = [
         (funds.income.all(), "received_date", 1),
         (
-            Expense.objects.filter(budget__owner=funds.owner, deleted_at__isnull=True),
+            Expense.objects.filter(
+                budget__owner=funds.owner, budget__currency=funds.currency, deleted_at__isnull=True
+            ),
             "spent_on",
             -1,
         ),
-        (Refund.objects.filter(expense__budget__owner=funds.owner), "received_date", 1),
+        (
+            Refund.objects.filter(
+                expense__budget__owner=funds.owner, expense__budget__currency=funds.currency
+            ),
+            "received_date",
+            1,
+        ),
     ]
     for records, field, sign in sources:
         for row in records.order_by().values(field).annotate(total=Sum("amount_minor")):
@@ -76,11 +94,15 @@ def _movements(funds, *, start=None, end=None):
     sources = {
         "income_minor": (funds.income.all(), "received_date"),
         "spending_minor": (
-            Expense.objects.filter(budget__owner=funds.owner, deleted_at__isnull=True),
+            Expense.objects.filter(
+                budget__owner=funds.owner, budget__currency=funds.currency, deleted_at__isnull=True
+            ),
             "spent_on",
         ),
         "refunds_minor": (
-            Refund.objects.filter(expense__budget__owner=funds.owner),
+            Refund.objects.filter(
+                expense__budget__owner=funds.owner, expense__budget__currency=funds.currency
+            ),
             "received_date",
         ),
     }
@@ -99,13 +121,14 @@ def _balance(opening, totals):
 
 
 @transaction.atomic
-def set_opening_balance(*, owner, amount_minor, start_date, revision, save_token):
+def set_opening_balance(*, owner, amount_minor, start_date, revision, save_token, currency=None):
     amount(amount_minor, "amount_minor")
     validate_date(start_date, "start_date", today=timezone.localdate())
     validate_token(save_token)
     get_user_model().objects.select_for_update(no_key=True).get(pk=owner.pk)
-    funds = _funds(owner, lock=True)
-    fields = {"amount_minor": amount_minor, "start_date": start_date}
+    currency = selected_currency(owner, currency)
+    funds = _funds(owner, currency=currency, lock=True)
+    fields = {"amount_minor": amount_minor, "start_date": start_date, "currency": currency}
     if funds is None:
         if type(revision) is not int or revision != 0:
             raise MoneyConflict("Reload before setting opening funds.")
@@ -124,13 +147,13 @@ def set_opening_balance(*, owner, amount_minor, start_date, revision, save_token
 
 
 @transaction.atomic
-def add_income(*, owner, amount_minor, received_date, source, revision, save_token):
+def add_income(*, owner, amount_minor, received_date, source, revision, save_token, currency=None):
     amount(amount_minor, "amount_minor", positive=True)
     validate_date(received_date, "received_date", today=timezone.localdate())
     validate_token(save_token)
     if not isinstance(source, str) or source not in {item[0] for item in SOURCES}:
         raise MoneyInputError({"source": "Choose Salary, Freelance or Other."})
-    funds = _funds(owner, lock=True)
+    funds = _funds(owner, currency=currency, lock=True)
     if funds is None:
         raise MoneyInputError({"amount_minor": "Set your opening funds first."})
     fields = {"amount_minor": amount_minor, "received_date": received_date, "source": source}
@@ -147,12 +170,13 @@ def add_income(*, owner, amount_minor, received_date, source, revision, save_tok
 
 
 @transaction.atomic
-def funds_summary(owner, as_of=None):
+def funds_summary(owner, as_of=None, currency=None):
     as_of = as_of or timezone.localdate()
     validate_date(as_of, "as_of", today=timezone.localdate())
-    funds = _funds(owner, lock=True)
+    currency = selected_currency(owner, currency)
+    funds = _funds(owner, currency=currency, lock=True)
     if funds is None:
-        return {"opening": None, "as_of": as_of, "currency": "PKR"}
+        return {"opening": None, "as_of": as_of, "currency": currency}
     if as_of < funds.start_date:
         raise MoneyInputError({"as_of": "Choose a date on or after your history start."})
     totals = _movements(funds, end=as_of)
@@ -168,23 +192,24 @@ def funds_summary(owner, as_of=None):
 
 
 @transaction.atomic
-def create_budget(*, owner, month, planned_limit_minor, save_token):
+def create_budget(*, owner, month, planned_limit_minor, save_token, currency=None):
     validate_date(month, "month", today=timezone.localdate(), future=True)
     validate_token(save_token)
     if month.day != 1:
         raise MoneyInputError({"month": "Choose a calendar month starting on its first day."})
     if planned_limit_minor is not None:
         amount(planned_limit_minor, "planned_limit_minor")
-    funds = _funds(owner, lock=True)
+    currency = selected_currency(owner, currency)
+    funds = _funds(owner, currency=currency, lock=True)
     if funds is None:
         raise MoneyInputError({"month": "Set your opening funds first."})
-    fields = {"month": month, "planned_limit_minor": planned_limit_minor}
+    fields = {"month": month, "planned_limit_minor": planned_limit_minor, "currency": currency}
     existing = Budget.objects.filter(owner=owner, create_token=save_token).first()
     if existing is not None:
         return _same(existing, fields)
     if month < funds.start_date.replace(day=1):
         raise MoneyInputError({"month": "Choose the opening month or a later month."})
-    if Budget.objects.filter(owner=owner, currency="PKR", month=month).exists():
+    if Budget.objects.filter(owner=owner, currency=currency, month=month).exists():
         raise MoneyConflict("You already have a budget for this month.")
     names = {}
     for template in CategoryTemplate.objects.filter(active=True)[: MAX_CATEGORIES + 1]:
@@ -263,7 +288,8 @@ def save_category(*, owner, budget_id, name, planned_minor, revision, save_token
 
 @transaction.atomic
 def remove_category(*, owner, budget_id, category_id, revision):
-    funds = _funds(owner, lock=True)
+    source = get_object_or_404(Budget, owner=owner, pk=budget_id)
+    funds = _funds(owner, currency=source.currency, lock=True)
     budget = get_object_or_404(Budget.objects.select_for_update(), owner=owner, pk=budget_id)
     category = get_object_or_404(Category, budget=budget, pk=category_id)
     check_revision(budget, revision)
@@ -280,8 +306,9 @@ def remove_category(*, owner, budget_id, category_id, revision):
 
 
 @transaction.atomic
-def budget_summary(owner, budget, refund_page=1):
-    funds = _funds(owner, lock=True)
+def budget_summary(owner, budget, refund_page=1, *, refund_page_size=25):
+    budget = get_object_or_404(Budget, owner=owner, pk=budget.pk)
+    funds = _funds(owner, currency=budget.currency, lock=True)
     budget = get_object_or_404(Budget.objects.select_for_update(), owner=owner, pk=budget.pk)
     opening = _balance(funds.amount_minor, _movements(funds, end=budget.month - timedelta(days=1)))
     totals = _movements(funds, start=budget.month, end=budget.ends_on)
@@ -294,6 +321,7 @@ def budget_summary(owner, budget, refund_page=1):
     )
     refunds = Refund.objects.filter(
         expense__budget__owner=owner,
+        expense__budget__currency=budget.currency,
         received_date__gte=budget.month,
         received_date__lte=budget.ends_on,
     )
@@ -319,7 +347,7 @@ def budget_summary(owner, budget, refund_page=1):
         )
         .annotate(refunds_minor=Sum("amount_minor"))
     )
-    earlier_page = Paginator(earlier, 25).get_page(refund_page)
+    earlier_page = Paginator(earlier, refund_page_size).get_page(refund_page)
     planned = sum(category.planned_minor for category in categories)
     available = _balance(opening, totals)
     net_spending = totals["spending_minor"] - totals["refunds_minor"]
@@ -382,7 +410,8 @@ def save_expense(
     validate_token(save_token)
     if not isinstance(description, str) or len(description.strip()) > 500:
         raise MoneyInputError({"description": "Use at most 500 characters."})
-    funds = _funds(owner, lock=True)
+    source = get_object_or_404(Budget, owner=owner, pk=budget_id)
+    funds = _funds(owner, currency=source.currency, lock=True)
     budget = get_object_or_404(Budget.objects.select_for_update(), owner=owner, pk=budget_id)
     fields = {
         "category_id": category_id,
@@ -436,7 +465,8 @@ def save_expense(
 
 @transaction.atomic
 def remove_expense(*, owner, budget_id, expense_id, revision):
-    funds = _funds(owner, lock=True)
+    source = get_object_or_404(Budget, owner=owner, pk=budget_id)
+    funds = _funds(owner, currency=source.currency, lock=True)
     budget = get_object_or_404(Budget.objects.select_for_update(), owner=owner, pk=budget_id)
     expense = get_object_or_404(
         Expense.objects.select_for_update(), budget=budget, pk=expense_id, deleted_at__isnull=True
@@ -458,8 +488,8 @@ def add_refund(*, owner, expense_id, amount_minor, received_date, revision, save
     amount(amount_minor, "amount_minor", positive=True)
     validate_date(received_date, "received_date", today=timezone.localdate())
     validate_token(save_token)
-    funds = _funds(owner, lock=True)
     source = get_object_or_404(Expense, pk=expense_id, budget__owner=owner, deleted_at__isnull=True)
+    funds = _funds(owner, currency=source.budget.currency, lock=True)
     budget = Budget.objects.select_for_update().get(pk=source.budget_id)
     expense = Expense.objects.select_for_update().get(pk=source.pk)
     fields = {"amount_minor": amount_minor, "received_date": received_date}

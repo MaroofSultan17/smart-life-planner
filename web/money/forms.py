@@ -1,4 +1,4 @@
-from currency import parse_amount
+from currency import CURRENCY_MINOR_DIGITS, parse_amount
 from django import forms
 
 from money.rules import MAX_AMOUNT_MINOR, SOURCES
@@ -8,7 +8,11 @@ class AmountField(forms.CharField):
     def __init__(self, **kwargs):
         kwargs.setdefault("max_length", 16)
         kwargs.setdefault(
-            "help_text", "Plain PKR amount, up to 10,000,000.00. Plans do not deduct cash."
+            "help_text",
+            (
+                "Plain amount in the displayed currency, up to 10,000,000.00. Plans do not deduct"
+                " cash."
+            ),
         )
         kwargs.setdefault(
             "widget", forms.TextInput(attrs={"inputmode": "decimal", "autocomplete": "off"})
@@ -20,27 +24,44 @@ class AmountField(forms.CharField):
         if value == "":
             return None
         try:
-            result = parse_amount(value, "PKR")
+            result = parse_amount(value)
         except ValueError as exc:
             raise forms.ValidationError(str(exc)) from exc
         if not 0 <= result <= MAX_AMOUNT_MINOR:
-            raise forms.ValidationError("Use an amount from PKR 0.00 to PKR 10,000,000.00.")
+            raise forms.ValidationError("Use an amount from 0.00 to 10,000,000.00.")
         return result
 
 
 class MoneyForm(forms.Form):
     save_token = forms.UUIDField(widget=forms.HiddenInput)
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, currency=None, **kwargs):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
+            if currency:
+                field.label = (field.label or "").replace(
+                    "(PKR)", "" if "currency" in self.fields else f"({currency})"
+                )
             if not field.widget.is_hidden:
                 field.widget.attrs["class"] = (
                     "form-select" if isinstance(field.widget, forms.Select) else "form-control"
                 )
 
+    def clean(self):
+        values = super().clean()
+        if (
+            "currency" in self.fields
+            and not values.get("currency")
+            and "currency" not in self.errors
+        ):
+            values["currency"] = self.initial.get("currency", "PKR")
+        return values
+
 
 class OpeningBalanceForm(MoneyForm):
+    currency = forms.ChoiceField(
+        choices=[(code, code) for code in CURRENCY_MINOR_DIGITS], required=False
+    )
     amount_minor = AmountField(
         label="Opening amount (PKR)",
         help_text=(
@@ -56,6 +77,9 @@ class OpeningBalanceForm(MoneyForm):
 
 
 class IncomeForm(MoneyForm):
+    currency = forms.ChoiceField(
+        choices=[(code, code) for code in CURRENCY_MINOR_DIGITS], required=False
+    )
     amount_minor = AmountField(
         label="Received amount (PKR)",
         help_text="Record money actually received, not expected income.",
@@ -68,6 +92,9 @@ class IncomeForm(MoneyForm):
 
 
 class BudgetForm(MoneyForm):
+    currency = forms.ChoiceField(
+        choices=[(code, code) for code in CURRENCY_MINOR_DIGITS], required=False
+    )
     month = forms.DateField(
         input_formats=["%Y-%m"], widget=forms.DateInput(attrs={"type": "month"}, format="%Y-%m")
     )
@@ -106,7 +133,8 @@ class ExpenseForm(MoneyForm):
     revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
 
     def __init__(self, *args, budget, **kwargs):
-        super().__init__(*args, **kwargs)
+        kwargs.pop("currency", None)
+        super().__init__(*args, currency=budget.currency, **kwargs)
         self.fields["category_id"].queryset = budget.categories.all()
         self.fields["category_id"].label_from_instance = lambda category: category.name
 

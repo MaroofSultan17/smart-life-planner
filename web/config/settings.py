@@ -161,6 +161,10 @@ SPECTACULAR_SETTINGS = {
     "COMPONENT_SPLIT_REQUEST": True,
     "SWAGGER_UI_DIST": "SIDECAR",
     "SWAGGER_UI_FAVICON_HREF": "SIDECAR",
+    "ENUM_NAME_OVERRIDES": {
+        "TripCurrencyEnum": ["PKR"],
+        "MoneyCurrencyEnum": ["PKR", "USD", "EUR", "GBP", "AED", "SAR"],
+    },
 }
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
