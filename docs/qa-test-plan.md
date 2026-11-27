@@ -59,7 +59,9 @@ Tester: ________  Date: ________  Site: local / live  Browser: ________
 
 | ID | Steps | Expected | Result |
 |---|---|---|---|
-| B1 | **Budgets** → **Create budget** for this month | Month created with the default categories including Other | |
+| B1 | **Budgets** → **Create budget** for this month, type General | Month created with the default categories including Other | |
+| B1a | Create another month with type **Home & Kitchen** | Starts with Grocery, Electricity, Gas, Water, Internet, Rent, Kitchen supplies, Medical expenses, Transportation, Emergency savings, Other; list shows the type | |
+| B1b | Create another month with type **Personal Finance** | Starts with Cosmetics and personal care, Fitness and gym, Health and medical, Shopping, Clothing, Food and restaurants, Transportation, Education, Entertainment, Investments and savings, Other | |
 | B2 | Create the same month again | Error, no duplicate month | |
 | B3 | **Add category** "Gym" | Category added | |
 | B4 | Add "gym" or " Gym " again | Duplicate error | |
@@ -82,6 +84,9 @@ Tester: ________  Date: ________  Site: local / live  Browser: ________
 | E7 | Remove an expense without refunds | **Remove this expense?** confirm, then gone from totals | |
 | E8 | Spend more than a category plan | Category shows over plan | |
 | E9 | Submit the same form twice quickly (double click) | Saved once only | |
+| E10 | Month with funds 50,000 and no spending | **Savings this month** 50,000.00 · 100.00% | |
+| E11 | Spend 10,000 in that month | Savings 40,000.00 · 80.00%; Dashboard shows the same | |
+| E12 | Spend more than the month's funds | Savings negative, **Overspent by** the exact amount, percentage negative | |
 
 ## 6. Dashboard
 
@@ -128,6 +133,8 @@ Tester: ________  Date: ________  Site: local / live  Browser: ________
 | R3 | Edit the trip and download again | New report; old one still in **Reports** with old numbers | |
 | R4 | Budget → **Preview money PDF** → **Generate PDF** | Opening, income, spending, refunds, closing and categories match the screen | |
 | R5 | Open the preview, add an expense in another tab, then generate | Asked to preview again, no stale PDF | |
+| R6 | Open any trip or money PDF | Footer on every page shows developer name, GitHub username and email | |
+| R7 | Money PDF | Title **Monthly Financial Report**, budget type, savings, savings percentage, unallocated and overspent categories match the budget page | |
 
 ## 10. Currency
 

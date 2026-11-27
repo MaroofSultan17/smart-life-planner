@@ -105,8 +105,9 @@ erDiagram
     }
     CATEGORY_TEMPLATE {
         bigint id PK
+        string budget_type
         string name
-        string normalized_name UK
+        string normalized_name
         boolean active
         int sort_order
     }
@@ -114,6 +115,7 @@ erDiagram
         bigint id PK
         bigint owner_id FK
         string currency
+        string budget_type
         date month
         bigint planned_limit_minor
         int revision
@@ -160,7 +162,8 @@ erDiagram
 * **Funds.** `OPENING_BALANCE` is the start of one currency history. `INCOME` rows are actual
   receipts. Carry forward between months is calculated, never stored as income.
 * **Budgets.** One `BUDGET` per owner, month and currency. `CATEGORY` rows are copied from
-  `CATEGORY_TEMPLATE` when the month is created. `allocation_plan` keeps the optional helper inputs.
+  `CATEGORY_TEMPLATE` rows of the chosen `budget_type` (General, Home & Kitchen or Personal
+  Finance) when the month is created. `allocation_plan` keeps the optional helper inputs.
 * **Spending.** `EXPENSE` is actual money spent. Removal sets `deleted_at` so an old form cannot
   restore it. `REFUND` rows are append only and can never exceed the expense amount in total.
 * **Reports.** A `REPORT` points to exactly one source, a trip or a budget, and keeps an immutable

@@ -3,7 +3,7 @@
 {% block content %}
 <p><a href="{% url 'money:budget_list' %}">Budgets</a> / {{ budget.month|date:'F Y' }}</p>
 <h1>{{ budget.month|date:'F Y' }}</h1>
-<p>{{ budget.currency }} · <a href="{% url 'money:allocation_plan' budget.pk %}">Plan allocation</a> · <a href="{% url 'reports:budget_preview' budget.pk %}">Preview money PDF</a></p>
+<p>{{ budget.currency }} · {{ budget.get_budget_type_display }} · <a href="{% url 'money:allocation_plan' budget.pk %}">Plan allocation</a> · <a href="{% url 'reports:budget_preview' budget.pk %}">Preview money PDF</a></p>
 <p><a href="{% url 'money:dashboard' %}?budget={{ budget.pk }}">Open this month's Dashboard</a></p>
 <p><a class="btn btn-primary" href="{% url 'money:expense_create' budget.pk %}">Add expense</a> <a class="ms-3" href="{% url 'money:expense_list' budget.pk %}">Expense and refund history</a></p>
 <p class="text-body-secondary">{{ budget.month }} – {{ budget.ends_on }} · Recorded history begins {{ history_start }}.</p>
@@ -16,11 +16,15 @@
     <dt class="col-sm-6">Refunds received this month</dt><dd class="col-sm-6">{{ refunds_minor|money:currency }}</dd>
     <dt class="col-sm-6">Net spending</dt><dd class="col-sm-6">{{ net_spending_minor|money:currency }}</dd>
     <dt class="col-sm-6">Available from recorded funds</dt><dd class="col-sm-6 fw-bold">{{ available_minor|money:currency }}</dd>
+    <dt class="col-sm-6">Savings this month</dt><dd class="col-sm-6">{{ savings_minor|money:currency }} · {{ savings_basis_points|percent }} of {{ month_funds_minor|money:currency }} funds</dd>
+    <dt class="col-sm-6">Not in any category plan</dt><dd class="col-sm-6">{{ unplanned_minor|money:currency }}</dd>
   </dl>
+  <p class="form-text">Savings is recorded money left after this month's net spending. It is not a transfer to a savings account.</p>
   <a href="{% url 'money:funds_detail' %}?currency={{ currency }}&amp;as_of={{ opening_as_of|date:'Y-m-d' }}">View opening funds breakdown</a>
   {% if prior_budget %}<span class="mx-2">·</span><a href="{% url 'money:budget_detail' prior_budget.pk %}">Previous planned month</a>{% endif %}
 </section>
-{% if available_minor < 0 %}<p class="alert alert-warning">Recorded spending exceeds your available funds. The negative balance is your shortage.</p>{% endif %}
+{% if available_minor < 0 %}<p class="alert alert-warning">Overspent: recorded spending exceeds your available funds by {{ overspent_minor|money:currency }}.</p>{% endif %}
+{% if overspent_categories %}<p class="alert alert-warning">Over plan: {{ overspent_categories|join:", " }}.</p>{% endif %}
 {% if budget_remaining_minor != None %}<p>Spending limit remaining after net actual spending: <strong>{{ budget_remaining_minor|money:currency }}</strong>. This is separate from available cash.</p>{% endif %}
 <section aria-labelledby="planning-title">
   <div class="d-flex flex-wrap gap-3 align-items-center justify-content-between"><h2 id="planning-title">Category plans</h2><a class="btn btn-primary" href="{% url 'money:budget_categories' budget.pk %}">Add category</a></div>

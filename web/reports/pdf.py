@@ -4,10 +4,17 @@ Only the stored snapshot is read, so an old report always renders the same figur
 Fonts are ReportLab's built-in Helvetica (Latin-1); see Reports note for the limitation.
 """
 
+import json
+import logging
+import re
 from io import BytesIO
+from pathlib import Path
 from xml.sax.saxutils import escape
 
-from currency import format_money
+from currency import format_money, format_percent
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_RIGHT
 from reportlab.lib.pagesizes import A4
@@ -20,17 +27,41 @@ GREEN = colors.HexColor("#1f5a47")  # $primary in assets/scss/_tokens.scss
 MUTED = colors.HexColor("#59665f")
 LINE = colors.HexColor("#d9dfd8")
 SOFT = colors.HexColor("#f6f5f0")
+logger = logging.getLogger(__name__)
 FOOTER = "Smart Life Planner · Estimated plan, not a booking, payment or supplier quote"
 VERDICTS = {"within": "Within budget", "exact": "Exactly within budget", "over": "Over budget"}
 
 
+GITHUB_USERNAME = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$")
+
+
+def developer_footer(path=None):
+    """Footer line from config/developer.json, or None when it is missing or invalid."""
+    path = path or settings.BASE_DIR / "config" / "developer.json"
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        name, github, email = (
+            data["developer_name"].strip(),
+            data["github_username"].strip(),
+            data["email"].strip(),
+        )
+        validate_email(email)
+        if not name or not GITHUB_USERNAME.match(github):
+            raise ValueError("developer name or GitHub username is invalid")
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, ValidationError) as exc:
+        logger.warning("Developer footer skipped: %s", type(exc).__name__)
+        return None
+    return f"Developed by {name} · github.com/{github} · {email}"
+
+
 class NumberedCanvas(pdf_canvas.Canvas):
-    """Two-pass canvas so every page can say "Page X of Y"."""
+    """Two-pass canvas so every page can say "Page X of Y" above the developer footer."""
 
     def __init__(self, *args, **kwargs):
         self.footer = kwargs.pop("footer", FOOTER)
         super().__init__(*args, **kwargs)
         self._pages = []
+        self.developer = developer_footer()
 
     def showPage(self):
         self._pages.append(dict(self.__dict__))
@@ -42,8 +73,10 @@ class NumberedCanvas(pdf_canvas.Canvas):
             self.__dict__.update(state)
             self.setFont("Helvetica", 8)
             self.setFillColor(MUTED)
-            self.drawString(18 * mm, 10 * mm, self.footer)
-            self.drawRightString(A4[0] - 18 * mm, 10 * mm, f"Page {self._pageNumber} of {total}")
+            self.drawString(18 * mm, 12 * mm, self.footer)
+            self.drawRightString(A4[0] - 18 * mm, 12 * mm, f"Page {self._pageNumber} of {total}")
+            if self.developer:
+                self.drawString(18 * mm, 8 * mm, self.developer)
             super().showPage()
         super().save()
 
@@ -293,8 +326,14 @@ def render_money_report(snapshot):
     currency = snapshot["currency"]
     styles = _styles()
     story = [
-        Paragraph("RECORDED MONEY REPORT", styles["eyebrow"]),
-        Paragraph(_text(f"{snapshot['month']} · {currency}"), styles["title"]),
+        Paragraph("SMART LIFE PLANNER", styles["eyebrow"]),
+        Paragraph("Monthly Financial Report", styles["title"]),
+        Paragraph(
+            _text(
+                " · ".join(filter(None, [snapshot["month"], snapshot.get("budget_type"), currency]))
+            ),
+            styles["muted"],
+        ),
         Paragraph(
             _text(f"Report {snapshot['report_id']} · generated {snapshot['generated_at']}"),
             styles["muted"],
@@ -311,8 +350,19 @@ def render_money_report(snapshot):
             ("net_spending_minor", "Net actual spending"),
             ("available_minor", "Recorded closing balance"),
             ("planned_minor", "Category plans"),
+            ("unplanned_minor", "Unallocated (not in any plan)"),
+            ("savings_minor", "Savings this month"),
         )
+        if key in snapshot  # Reports saved before savings existed keep their original layout.
     ]
+    if "savings_basis_points" in snapshot:
+        pairs.append(("Savings percentage", format_percent(snapshot["savings_basis_points"])))
+        overspent = snapshot["overspent_categories"]
+        pairs.append(("Overspent categories", ", ".join(overspent) if overspent else "None"))
+        if snapshot["overspent_minor"]:
+            pairs.append(
+                ("Overall overspending", format_money(snapshot["overspent_minor"], currency))
+            )
     story += [
         _grid(pairs, styles),
         Paragraph(

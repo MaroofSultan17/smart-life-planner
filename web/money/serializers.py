@@ -3,7 +3,7 @@ from currency import CURRENCY_MINOR_DIGITS
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from money.models import Budget, Category, Expense, Income, OpeningBalance, Refund
+from money.models import BUDGET_TYPES, Budget, Category, Expense, Income, OpeningBalance, Refund
 from money.rules import MAX_AMOUNT_MINOR, SOURCES
 
 
@@ -39,6 +39,12 @@ class IncomeRequestDto(SaveRequestDto):
 
 class BudgetRequestDto(SaveRequestDto):
     currency = serializers.ChoiceField(choices=list(CURRENCY_MINOR_DIGITS), required=False)
+    budget_type = serializers.ChoiceField(
+        choices=BUDGET_TYPES,
+        required=False,
+        default="general",
+        help_text="Starting category list: general, home_kitchen or personal_finance.",
+    )
     month = serializers.DateField(
         help_text=(
             "First day of calendar month, 1900–2100; cannot precede opening month. "
@@ -118,7 +124,15 @@ class BudgetResponseDto(serializers.ModelSerializer):
 
     class Meta:
         model = Budget
-        fields = ("id", "currency", "month", "ends_on", "planned_limit_minor", "revision")
+        fields = (
+            "id",
+            "currency",
+            "budget_type",
+            "month",
+            "ends_on",
+            "planned_limit_minor",
+            "revision",
+        )
 
 
 class CategoryResponseDto(serializers.ModelSerializer):
@@ -187,6 +201,16 @@ class BudgetDetailResponseDto(serializers.Serializer):
     unallocated_minor = serializers.IntegerField(allow_null=True)
     over_limit_minor = serializers.IntegerField()
     over_funds_minor = serializers.IntegerField()
+    month_funds_minor = serializers.IntegerField(help_text="Opening carry plus income this month.")
+    savings_minor = serializers.IntegerField(
+        help_text="Recorded money left after net spending; not a transfer. Negative = overspent."
+    )
+    savings_basis_points = serializers.IntegerField(
+        allow_null=True, help_text="savings / month funds, 1234 = 12.34%; null if funds <= 0."
+    )
+    overspent_minor = serializers.IntegerField()
+    unplanned_minor = serializers.IntegerField(help_text="Month funds not in any category plan.")
+    overspent_categories = serializers.ListField(child=serializers.CharField())
 
 
 class ExpenseWriteRequestDto(SaveRequestDto):

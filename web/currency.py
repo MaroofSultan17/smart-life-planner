@@ -33,3 +33,12 @@ def format_money(amount_minor: int, currency: str = "PKR") -> str:
     sign = "-" if amount_minor < 0 else ""
 
     return f"{sign}{currency} {whole:,}.{fraction:0{digits}d}"
+
+
+def format_percent(basis_points):
+    """1234 -> '12.34%'; None -> 'n/a' (no funds to compare against)."""
+    if basis_points is None:
+        return "n/a"
+    sign = "-" if basis_points < 0 else ""
+    whole, rest = divmod(abs(basis_points), 100)
+    return f"{sign}{whole}.{rest:02d}%"

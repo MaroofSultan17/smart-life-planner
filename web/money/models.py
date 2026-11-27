@@ -56,14 +56,31 @@ class Income(models.Model):
         ]
 
 
+BUDGET_TYPES = (
+    ("general", "General"),
+    ("home_kitchen", "Home & Kitchen"),
+    ("personal_finance", "Personal Finance"),
+)
+
+
 class CategoryTemplate(models.Model):
+    budget_type = models.CharField(max_length=20, choices=BUDGET_TYPES, default="general")
     name = models.CharField(max_length=60)
-    normalized_name = models.CharField(max_length=120, unique=True, editable=False)
+    normalized_name = models.CharField(max_length=120, editable=False)
     active = models.BooleanField(default=True)
     sort_order = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
-        ordering = ("sort_order", "pk")
+        ordering = ("budget_type", "sort_order", "pk")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["budget_type", "normalized_name"], name="money_template_type_name"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(budget_type__in=[code for code, _ in BUDGET_TYPES]),
+                name="money_template_type",
+            ),
+        ]
 
     def clean(self):
         try:
@@ -72,7 +89,7 @@ class CategoryTemplate(models.Model):
             raise ValidationError(exc.fields) from exc
         if (
             CategoryTemplate.objects.exclude(pk=self.pk)
-            .filter(normalized_name=self.normalized_name)
+            .filter(budget_type=self.budget_type, normalized_name=self.normalized_name)
             .exists()
         ):
             raise ValidationError({"name": "This default category already exists."})
@@ -84,6 +101,7 @@ class CategoryTemplate(models.Model):
 class Budget(models.Model):
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     currency = models.CharField(max_length=3, default="PKR")
+    budget_type = models.CharField(max_length=20, choices=BUDGET_TYPES, default="general")
     month = models.DateField()
     planned_limit_minor = models.PositiveBigIntegerField(null=True, blank=True)
     revision = models.PositiveIntegerField(default=1)
@@ -103,6 +121,10 @@ class Budget(models.Model):
                 name="money_budget_currency",
             ),
             models.CheckConstraint(condition=models.Q(month__day=1), name="money_budget_first_day"),
+            models.CheckConstraint(
+                condition=models.Q(budget_type__in=[code for code, _ in BUDGET_TYPES]),
+                name="money_budget_type",
+            ),
             models.CheckConstraint(
                 condition=models.Q(planned_limit_minor__isnull=True)
                 | models.Q(planned_limit_minor__lte=MAX_AMOUNT_MINOR),
