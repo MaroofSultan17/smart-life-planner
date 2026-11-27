@@ -6,7 +6,7 @@ not, saves the plan and gives you a PDF. The **Monthly Budget Manager** records 
 income, category plans, expenses and refunds, shows planned against actual per category, and gives
 you a monthly PDF.
 
-Diagrams: [architecture](docs/architecture.md) · [database](docs/database.md) · [user flows](docs/flows.md)
+Diagrams: [architecture](docs/architecture.md) · [database](docs/database.md) · [user flows](docs/flows.md) · [QA test plan](docs/qa-test-plan.md)
 
 ## Problem
 
@@ -43,6 +43,8 @@ needs/wants/savings targets from a base you choose; you still type every categor
 nothing is split equally. Each budget month can be previewed and downloaded as a money PDF.
 Settings holds a preferred currency (PKR, USD, EUR, GBP, AED, SAR) for new funds and budgets.
 Existing records keep their currency, histories stay separate and nothing is converted. Trips stay PKR.
+A short guided tour of the menu starts on the Dashboard the first time you log in in a browser.
+**Take the tour** in the menu starts it again.
 
 Money history starts on your chosen opening date. Receipts must be between that date and the
 current date in Asia/Karachi. Calendar months inherit earlier recorded funds; carry is never a
@@ -84,7 +86,7 @@ web/currency.py exact amount parsing and currency display
 web/templates   Django templates
 assets          SCSS, JavaScript and fonts, built by Docker
 tests           pytest suite
-docs            architecture, database and flow diagrams (Mermaid)
+docs            diagrams (Mermaid) and the manual QA test plan
 tools           check script and asset build
 ```
 

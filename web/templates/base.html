@@ -11,7 +11,7 @@
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
-  <header class="site-header navbar navbar-expand-xl border-bottom" data-site-header>
+  <header class="site-header navbar navbar-expand-xl border-bottom" data-site-header{% if request.user.is_authenticated %} data-tour-user="{{ request.user.pk }}" data-tour-auto="{% if request.resolver_match.url_name == 'dashboard' %}1{% endif %}"{% endif %}>
     <div class="container py-2 gap-3">
       <a class="brand-link" href="{% url 'core:home' %}">
         {% include "includes/brand_mark.html" %}
@@ -28,6 +28,7 @@
         <a href="{% url 'reports:report_list' %}"{% if request.resolver_match.namespace == 'reports' %} aria-current="page"{% endif %}>Reports</a>
         <a href="{% url 'accounts:settings' %}"{% if request.resolver_match.url_name == 'settings' or request.resolver_match.url_name == 'password_change' %} aria-current="page"{% endif %}>Settings</a>
         {% if request.user.is_staff %}<a href="{% url 'admin:index' %}">Admin</a>{% endif %}
+        <button class="btn btn-sm btn-link" type="button" data-tour-start>Take the tour</button>
         <form method="post" action="{% url 'accounts:logout' %}">
           {% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit">Log out</button>
         </form>
@@ -42,6 +43,7 @@
   </main>
   <script src="{% static 'build/bootstrap.bundle.min.js' %}" defer></script>
   <script src="{% static 'build/app.js' %}?v={{ asset_version }}" defer></script>
+  {% if request.user.is_authenticated %}<script src="{% static 'build/tour.js' %}?v={{ asset_version }}" defer></script>{% endif %}
   {% block scripts %}{% endblock %}
 </body>
 </html>

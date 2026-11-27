@@ -226,3 +226,7 @@ $app-motion-stagger: 70ms;
 .report-history { list-style: none; padding: 0; margin: 0; }
 .report-history li { display: flex; justify-content: space-between; gap: $app-space * 4; padding-block: $app-space * 3; border-bottom: 1px solid $border-color; }
 .report-contents dd { margin-bottom: $app-space * 3; }
+
+// Guided tour popover
+.tour-popover { max-width: 22rem; }
+.tour-popover .popover-body p { line-height: 1.45; }
