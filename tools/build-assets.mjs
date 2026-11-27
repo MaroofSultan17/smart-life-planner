@@ -19,5 +19,7 @@ await cp("node_modules/@fontsource-variable/source-sans-3/LICENSE", output + "/f
 await cp("assets/mark.svg", output + "/mark.svg");
 await cp("assets/admin.css", output + "/admin.css");
 await cp("assets/js/app.js", output + "/app.js");
-await build({entryPoints: ["assets/js/trips.js"], outfile: output + "/trips.js", bundle: true, minify: true, format: "iife", target: "es2022"});
+for (const feature of ["trips", "dashboard"]) {
+  await build({entryPoints: [`assets/js/${feature}.js`], outfile: `${output}/${feature}.js`, bundle: true, minify: true, format: "iife", target: "es2022"});
+}
 console.log("Built local styles, Bootstrap, font and brand assets.");

@@ -1,13 +1,17 @@
+from django import forms
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
+from money.rules import MoneyConflict, MoneyInputError
+from money.views import money_page
 from trips.models import Trip
 from trips.optimizer import verdict
 
 from reports.models import Report
+from reports.money import generate_money_report, money_report_source
 from reports.services import ReportFailed, generate_trip_report
 from reports.services import render as render_pdf
 
@@ -70,3 +74,57 @@ def report_download(request, report_id):
         return pdf_response(report, render_pdf(report))
     except ReportFailed as exc:
         return render(request, "reports/list.html", {"page": None, "error": str(exc)}, status=503)
+
+
+class MoneyReportForm(forms.Form):
+    source_token = forms.RegexField(
+        regex=r"^[0-9a-f]{64}$", max_length=64, widget=forms.HiddenInput
+    )
+
+
+def _money_preview(request, budget_id, *, error="", status=200):
+    source, token = money_report_source(request.user, budget_id)
+    return render(
+        request,
+        "reports/money_preview.html",
+        {
+            "source": source,
+            "form": MoneyReportForm(initial={"source_token": token}),
+            "error": error,
+        },
+        status=status,
+    )
+
+
+@money_page
+@require_GET
+def budget_preview(request, budget_id):
+    try:
+        return _money_preview(request, budget_id)
+    except MoneyInputError as exc:
+        return render(
+            request, "money/unavailable.html", {"notice": " ".join(exc.fields.values())}, status=422
+        )
+
+
+@money_page
+@require_POST
+def budget_generate(request, budget_id):
+    form = MoneyReportForm(request.POST)
+    if not form.is_valid():
+        return _money_preview(
+            request, budget_id, error="Open the preview before generating.", status=422
+        )
+    try:
+        report, pdf, _ = generate_money_report(
+            owner=request.user, budget_id=budget_id, **form.cleaned_data
+        )
+        return pdf_response(report, pdf)
+    except MoneyConflict as exc:
+        return _money_preview(request, budget_id, error=str(exc), status=409)
+    except MoneyInputError as exc:
+        return render(
+            request, "money/unavailable.html", {"notice": " ".join(exc.fields.values())}, status=422
+        )
+    except ReportFailed as exc:
+        return _money_preview(request, budget_id, error=str(exc), status=503)

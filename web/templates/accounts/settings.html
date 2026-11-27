@@ -7,5 +7,6 @@
     <dt>Email</dt><dd class="text-break">{{ request.user.email }}</dd>
   </dl>
   <a class="btn btn-outline-primary" href="{% url 'accounts:password_change' %}">Change password</a>
+  <form method="post" class="mt-4">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary" type="submit">Save currency preference</button></form>
 </section>
 {% endblock %}

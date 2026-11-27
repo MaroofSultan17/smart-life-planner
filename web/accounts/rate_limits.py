@@ -47,7 +47,7 @@ def reserve_attempts(scope, identifiers, limit, duration_seconds):
     return reservations
 
 
-def limit_auth_attempts(view=None, *, signup=False):
+def limit_auth_attempts(view=None, *, signup=False, password_reset=False):
     def decorate(view_func):
         @wraps(view_func)
         @never_cache
@@ -59,17 +59,30 @@ def limit_auth_attempts(view=None, *, signup=False):
 
             identifiers = ["ip:" + request.META.get(settings.CLIENT_IP_META, "unknown")]
             scope, duration = ("signup", 3600) if signup else ("login", 900)
-            if not signup:
+            if password_reset:
+                scope, duration = "password_reset", 3600
+                identifiers.append("account:" + request.POST.get("email", "").strip().lower())
+            elif not signup:
                 identifiers.append("account:" + request.POST.get("username", "").strip().lower())
             try:
                 reservations = reserve_attempts(scope, identifiers, 5, duration)
             except AttemptLimitExceeded as exc:
-                response = render(request, "accounts/rate_limited.html", status=429)
+                response = render(
+                    request,
+                    "accounts/rate_limited.html",
+                    {"retry_after": exc.retry_after},
+                    status=429,
+                )
                 response["Retry-After"] = str(exc.retry_after)
                 return response
 
             response = view_func(request, *args, **kwargs)
-            if not signup and response.status_code == 302 and request.user.is_authenticated:
+            if (
+                not signup
+                and not password_reset
+                and response.status_code == 302
+                and request.user.is_authenticated
+            ):
                 for key, expires_at in reservations:
                     AuthAttemptWindow.objects.filter(
                         key=key, expires_at=expires_at, attempts__gt=0

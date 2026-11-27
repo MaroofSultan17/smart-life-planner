@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load trip_money %}
+{% block title %}Money report preview · Smart Life Planner{% endblock %}
+{% block content %}
+<h1>Money report preview</h1><p>{{ source.month }} · {{ source.currency }}. Current saved records; generating keeps a snapshot in Reports.</p>
+{% if error %}<p class="alert alert-warning" role="alert">{{ error }}</p>{% endif %}
+<section class="auth-card"><h2>Recorded funds</h2><dl>
+<dt>Opening / carry-forward</dt><dd>{{ source.opening_minor|money:source.currency }}</dd>
+<dt>Income received</dt><dd>{{ source.income_minor|money:source.currency }}</dd>
+<dt>Gross actual expenses</dt><dd>{{ source.spending_minor|money:source.currency }}</dd>
+<dt>Refunds received</dt><dd>{{ source.refunds_minor|money:source.currency }}</dd>
+<dt>Net spending</dt><dd>{{ source.net_spending_minor|money:source.currency }}</dd>
+<dt>Recorded closing balance</dt><dd>{{ source.available_minor|money:source.currency }}</dd></dl>
+<p>Category plans are not transfers. Existing reports keep their original amounts.</p>
+<form method="post" action="{% url 'reports:budget_generate' source.budget_id %}">{% csrf_token %}{{ form }}<button class="btn btn-primary" type="submit">Generate PDF</button></form></section>
+<h2 class="mt-4">Category plans and actuals</h2><div class="table-responsive" role="region" tabindex="0" aria-label="Report category amounts"><table class="table"><caption>Exact {{ source.currency }} amounts included in the PDF.</caption><thead><tr><th scope="col">Category</th><th scope="col">Planned</th><th scope="col">Net actual</th><th scope="col">Plan remaining</th></tr></thead><tbody>{% for row in source.categories %}<tr><th scope="row">{{ row.name }}</th><td>{{ row.planned_minor|money:source.currency }}</td><td>{{ row.net_minor|money:source.currency }}</td><td>{{ row.remaining_minor|money:source.currency }}</td></tr>{% endfor %}</tbody></table></div>
+{% if source.prior_category_refunds %}<h2>Refunds for earlier categories</h2><ul>{% for row in source.prior_category_refunds %}<li>{{ row.name }} · {{ row.source_month }}: {{ row.net_minor|money:source.currency }}</li>{% endfor %}</ul>{% endif %}
+<a href="{% url 'money:budget_detail' source.budget_id %}">Back to budget</a>
+{% endblock %}

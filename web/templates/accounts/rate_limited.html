@@ -3,7 +3,7 @@
 {% block content %}
 <section class="account-panel auth-card" aria-labelledby="page-title">
   <h1 id="page-title">Too many attempts</h1>
-  <p class="mt-3">Please wait a while before trying again.</p>
+  <p class="mt-3">Please wait {{ retry_after }} seconds before trying again.</p>
   <a href="{% url 'accounts:login' %}">Return to login</a>
 </section>
 {% endblock %}

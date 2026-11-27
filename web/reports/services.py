@@ -6,7 +6,7 @@ from django.utils import timezone
 from trips.optimizer import verdict
 
 from reports.models import Report
-from reports.pdf import render_trip_report
+from reports.pdf import render_money_report, render_trip_report
 
 logger = logging.getLogger(__name__)
 
@@ -35,9 +35,11 @@ def trip_report_snapshot(trip, *, report_id, generated_at):
 
 def render(report):
     try:
+        if report.kind == Report.KIND_BUDGET:
+            return render_money_report(report.snapshot)
         return render_trip_report(report.snapshot)
     except Exception as exc:  # Any renderer failure is one user-facing failure state.
-        logger.exception("Trip report render failed for report %s.", report.pk)
+        logger.error("Report render failed (%s) for report %s.", type(exc).__name__, report.pk)
         raise ReportFailed("The PDF could not be created. Please try again.") from exc
 
 

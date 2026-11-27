@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% load trip_money %}
+{% block title %}Funds · Smart Life Planner{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between gap-3 align-items-center mb-4">
+  <div><p class="eyebrow">Your money</p><h1>Funds</h1></div>
+  {% if opening %}<a class="btn btn-primary" href="{% url 'money:income_create' %}?currency={{ currency }}">Add received money</a>{% endif %}
+</div>
+<form method="get" class="d-flex flex-wrap gap-2 mb-4"><div><label for="funds-currency" class="form-label">Funds currency</label><select class="form-select" name="currency" id="funds-currency">{% for code in currencies %}<option{% if code == currency %} selected{% endif %}>{{ code }}</option>{% endfor %}</select></div><button type="submit" class="btn btn-outline-primary align-self-end">View funds</button></form>
+{% if opening %}
+<section class="auth-card mb-4" aria-labelledby="balance-title">
+  <h2 id="balance-title">Available funds · {{ as_of }}</h2>
+  <p class="fs-2 fw-bold">{{ available_minor|money:currency }}</p>
+  <dl class="row mb-0">
+    <dt class="col-sm-6">Opening funds · {{ opening.start_date }}</dt><dd class="col-sm-6">{{ opening_minor|money:currency }}</dd>
+    <dt class="col-sm-6">Money received through {{ as_of }}</dt><dd class="col-sm-6">{{ income_minor|money:currency }}</dd>
+    <dt class="col-sm-6">Actual spending</dt><dd class="col-sm-6">{{ spending_minor|money:currency }}</dd>
+    <dt class="col-sm-6">Refunds received</dt><dd class="col-sm-6">{{ refunds_minor|money:currency }}</dd>
+  </dl>
+  <a href="{% url 'money:opening_balance_set' %}?currency={{ currency }}">Correct opening amount</a>
+</section>
+{% if available_minor < 0 %}<p class="alert alert-warning">Recorded spending exceeds your funds. The negative balance above is your shortage.</p>{% endif %}
+<p>Plans and trip estimates do not change these funds.</p>
+<h2>Income receipts</h2>
+<div class="table-responsive"><table class="table"><caption>Recorded receipts through {{ as_of }}. Carry-forward is not income.</caption><thead><tr><th scope="col">Date</th><th scope="col">Source</th><th scope="col" class="text-end">Amount</th></tr></thead><tbody>
+{% for income in page %}<tr><td>{{ income.received_date }}</td><td>{{ income.get_source_display }}</td><td class="text-end">{{ income.amount_minor|money:currency }}</td></tr>{% empty %}<tr><td colspan="3">No received money recorded. Expected salary is not added automatically.</td></tr>{% endfor %}
+</tbody></table></div>
+{% include "money/pagination.html" %}
+{% else %}
+<section class="auth-card"><h2>Start with what you have</h2><p>Record money already held, including zero. Add later receipts separately.</p><a class="btn btn-primary" href="{% url 'money:opening_balance_set' %}?currency={{ currency }}">Set opening funds</a></section>
+{% endif %}
+<p class="mt-4"><a href="{% url 'money:budget_list' %}">View monthly budgets</a></p>
+{% endblock %}

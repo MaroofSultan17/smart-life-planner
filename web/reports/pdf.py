@@ -28,6 +28,7 @@ class NumberedCanvas(pdf_canvas.Canvas):
     """Two-pass canvas so every page can say "Page X of Y"."""
 
     def __init__(self, *args, **kwargs):
+        self.footer = kwargs.pop("footer", FOOTER)
         super().__init__(*args, **kwargs)
         self._pages = []
 
@@ -41,7 +42,7 @@ class NumberedCanvas(pdf_canvas.Canvas):
             self.__dict__.update(state)
             self.setFont("Helvetica", 8)
             self.setFillColor(MUTED)
-            self.drawString(18 * mm, 10 * mm, FOOTER)
+            self.drawString(18 * mm, 10 * mm, self.footer)
             self.drawRightString(A4[0] - 18 * mm, 10 * mm, f"Page {self._pageNumber} of {total}")
             super().showPage()
         super().save()
@@ -286,3 +287,103 @@ def _grid(pairs, s):
         )
     )
     return table
+
+
+def render_money_report(snapshot):
+    currency = snapshot["currency"]
+    styles = _styles()
+    story = [
+        Paragraph("RECORDED MONEY REPORT", styles["eyebrow"]),
+        Paragraph(_text(f"{snapshot['month']} · {currency}"), styles["title"]),
+        Paragraph(
+            _text(f"Report {snapshot['report_id']} · generated {snapshot['generated_at']}"),
+            styles["muted"],
+        ),
+        Paragraph(_text(f"Recorded history starts {snapshot['history_start']}"), styles["muted"]),
+    ]
+    pairs = [
+        (label, format_money(snapshot[key], currency))
+        for key, label in (
+            ("opening_minor", "Opening / carry-forward"),
+            ("income_minor", "Income received"),
+            ("spending_minor", "Gross actual expenses"),
+            ("refunds_minor", "Refunds received"),
+            ("net_spending_minor", "Net actual spending"),
+            ("available_minor", "Recorded closing balance"),
+            ("planned_minor", "Category plans"),
+        )
+    ]
+    story += [
+        _grid(pairs, styles),
+        Paragraph(
+            (
+                "Plans do not deduct cash. Planned savings are not transfers; closing funds are "
+                "unspent recorded money."
+            ),
+            styles["body"],
+        ),
+        Paragraph("Category plans and actuals", styles["h2"]),
+    ]
+    rows = [["Category", "Planned", "Net actual", "Plan remaining"]]
+    rows += [
+        [
+            row["name"],
+            *[
+                format_money(row[key], currency)
+                for key in ("planned_minor", "net_minor", "remaining_minor")
+            ],
+        ]
+        for row in snapshot["categories"]
+    ]
+    if snapshot["prior_category_refunds"]:
+        rows += [["Earlier-month refunds", "Planned", "Net actual", "Plan remaining"]]
+        rows += [
+            [
+                f"{row['name']} · {row['source_month']}",
+                format_money(0, currency),
+                format_money(row["net_minor"], currency),
+                "Not this month's plan",
+            ]
+            for row in snapshot["prior_category_refunds"]
+        ]
+    cells = [
+        [
+            Paragraph(_text(value), styles["cell"] if column == 0 else styles["money"])
+            for column, value in enumerate(row)
+        ]
+        for row in rows
+    ]
+    table = Table(cells, colWidths=[60 * mm, 38 * mm, 38 * mm, 38 * mm], repeatRows=1)
+    table.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, 0), SOFT),
+                ("LINEBELOW", (0, 0), (-1, -1), 0.5, LINE),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("TOPPADDING", (0, 0), (-1, -1), 5),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+            ]
+        )
+    )
+    story.append(table)
+    buffer = BytesIO()
+    document = SimpleDocTemplate(
+        buffer,
+        pagesize=A4,
+        leftMargin=18 * mm,
+        rightMargin=18 * mm,
+        topMargin=18 * mm,
+        bottomMargin=20 * mm,
+        title=f"Recorded Money Report · {snapshot['month']}",
+        author="Smart Life Planner",
+        pageCompression=0,
+    )
+    from functools import partial
+
+    document.build(
+        story,
+        canvasmaker=partial(
+            NumberedCanvas, footer="Smart Life Planner · Recorded money, plans are not transfers"
+        ),
+    )
+    return buffer.getvalue()

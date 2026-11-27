@@ -36,16 +36,16 @@ def login(client, email="traveller@example.com", password=PASSWORD, **extra):
 
 
 @pytest.mark.django_db
-def test_signup_normalizes_hashes_and_opens_private_trips(client):
+def test_signup_normalizes_hashes_and_opens_private_dashboard(client):
     response = signup(client, " New@Example.COM ")
-    assert response.url == reverse("trips:trip_list")
+    assert response.url == reverse("money:dashboard")
     user = get_user_model().objects.get()
     assert user.email == "new@example.com"
     assert user.password != PASSWORD and user.check_password(PASSWORD)
     response = client.get(response.url)
     assert response.status_code == 200
-    assert b"No saved trips yet" in response.content
-    assert client.get(reverse("core:home")).url == reverse("trips:trip_list")
+    assert b"Set opening funds" in response.content
+    assert client.get(reverse("core:home")).url == reverse("money:dashboard")
 
 
 @pytest.mark.django_db
@@ -107,7 +107,7 @@ def test_login_logout_safe_return_and_generic_errors(client, user):
     assert b"Email or password is wrong" in response.content
     assert "_auth_user_id" not in client.session
     assert login(client, " TRAVELLER@Example.COM ", next="https://example.org/").url == reverse(
-        "trips:trip_list"
+        "money:dashboard"
     )
     assert client.get(reverse("accounts:logout")).status_code == 405
     assert client.post(reverse("accounts:logout")).status_code == 302
@@ -143,7 +143,7 @@ def test_settings_only_displays_the_current_account(client, user):
     assert b"traveller@example.com" in response.content
     assert b"other@example.com" not in response.content
     assert (
-        client.post(reverse("accounts:settings"), {"email": "other@example.com"}).status_code == 405
+        client.post(reverse("accounts:settings"), {"email": "other@example.com"}).status_code == 422
     )
 
 

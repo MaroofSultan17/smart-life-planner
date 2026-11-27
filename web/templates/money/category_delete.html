@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% load trip_money %}
+{% block title %}Remove category · Smart Life Planner{% endblock %}
+{% block content %}
+<section class="account-panel auth-card" aria-labelledby="page-title"><h1 id="page-title">Remove {{ category.name }}?</h1><p>This releases its planned {{ category.planned_minor|money:budget.currency }}. Available funds are unchanged.</p>
+{% url 'money:budget_detail' budget.pk as back_url %}
+<p>Its purchases and linked refund attribution move to Other. Amounts and dates stay unchanged.</p>
+{% include "accounts/form.html" with submit_label="Remove category" pending_label="Removing…" cancel_url=back_url %}
+</section>
+{% endblock %}

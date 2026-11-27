@@ -3,7 +3,8 @@
   <p class="text-danger" role="alert" data-client-errors></p>
   {% csrf_token %}
   {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-  {% for field in form %}
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+  {% for field in form.visible_fields %}
   <div class="mb-4">
     {% include "includes/form_field.html" %}
   </div>

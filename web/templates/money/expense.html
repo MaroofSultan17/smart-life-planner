@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% load trip_money %}
+{% block title %}Purchase {{ expense.pk }} · Smart Life Planner{% endblock %}
+{% block content %}
+<p><a href="{% url 'money:expense_list' budget.pk %}">{{ budget.month|date:'F Y' }} expenses</a> / Purchase {{ expense.pk }}</p>
+<h1>{{ expense.category.name }} purchase</h1>
+<section class="auth-card mb-4"><p class="fs-3 fw-bold">{{ expense.amount_minor|money:budget.currency }}</p><p>Spent {{ expense.spent_on }}</p>{% if expense.description %}<p>{{ expense.description|linebreaksbr }}</p>{% endif %}<dl class="row"><dt class="col-sm-6">Refunds received</dt><dd class="col-sm-6">{{ expense.refunded_minor|money:budget.currency }}</dd><dt class="col-sm-6">Still refundable</dt><dd class="col-sm-6">{{ refundable_minor|money:budget.currency }}</dd></dl>
+<div class="d-flex flex-wrap gap-3"><a href="{% url 'money:expense_edit' budget.pk expense.pk %}">Edit expense</a>{% if not expense.refunded_minor %}<a href="{% url 'money:expense_delete' budget.pk expense.pk %}">Remove expense</a>{% endif %}{% if refundable_minor %}<a class="btn btn-primary" href="{% url 'money:refund_create' budget.pk expense.pk %}">Record received refund</a>{% endif %}</div></section>
+<h2>Refund history</h2><p>Refunds count on their receipt dates. The original purchase stays in {{ budget.month|date:'F Y' }}.</p>
+<ul class="list-group">{% for refund in page %}<li class="list-group-item d-flex flex-wrap gap-3 justify-content-between"><span>{{ refund.received_date }}</span><strong>{{ refund.amount_minor|money:budget.currency }}</strong></li>{% empty %}<li class="list-group-item">No refunds received for this purchase.</li>{% endfor %}</ul>
+{% include "money/pagination.html" %}
+{% endblock %}

@@ -1,3 +1,4 @@
+from currency import CURRENCY_MINOR_DIGITS
 from django.contrib.auth.base_user import BaseUserManager
 from django.contrib.auth.models import AbstractUser
 from django.db import models
@@ -34,6 +35,9 @@ class UserManager(BaseUserManager):
 class User(AbstractUser):
     username = None
     email = models.EmailField(unique=True)
+    preferred_currency = models.CharField(
+        max_length=3, default="PKR", choices=[(code, code) for code in CURRENCY_MINOR_DIGITS]
+    )
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []
@@ -41,7 +45,11 @@ class User(AbstractUser):
 
     class Meta(AbstractUser.Meta):
         constraints = [
-            models.UniqueConstraint(Lower("email"), name="accounts_user_email_case_insensitive")
+            models.CheckConstraint(
+                condition=models.Q(preferred_currency__in=list(CURRENCY_MINOR_DIGITS)),
+                name="accounts_currency_supported",
+            ),
+            models.UniqueConstraint(Lower("email"), name="accounts_user_email_case_insensitive"),
         ]
 
     def clean(self):

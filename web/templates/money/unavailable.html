@@ -1,0 +1,3 @@
+{% extends "base.html" %}
+{% block title %}Money records unavailable · Smart Life Planner{% endblock %}
+{% block content %}<section class="auth-card"><h1>Money records unavailable</h1><p role="alert">{% if notice %}{{ notice }}{% else %}Your money records are temporarily unavailable. Please reload and try again. A failed save has not been confirmed.{% endif %}</p><a href="">Try again</a> · <a href="{% url 'money:funds_detail' %}">View funds</a></section>{% endblock %}

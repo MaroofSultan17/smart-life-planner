@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% load trip_money %}
+{% block title %}Plan allocation · Smart Life Planner{% endblock %}
+{% block content %}
+<h1>Plan allocation</h1><p>{{ budget.month|date:'F Y' }} · {{ budget.currency }}. Available in this month: {{ summary.available_minor|money:budget.currency }}.</p>
+<p>Optional suggestions only. Enter each category amount yourself. Applying replaces all category plans below; money received, spent and refunded stays unchanged. The base must also fit funds available today.</p>
+<form method="post" class="auth-card">{% csrf_token %}{{ form.as_p }}
+<p>Use custom percentages only with Custom. Direct amounts use no groups; for group methods choose each category's group. Unused money stays unallocated.</p>
+{{ rows.management_form }}{{ rows.non_form_errors }}
+{% for row,name in labelled_rows %}<fieldset class="border-bottom pb-3 mb-3"><legend class="fs-5">{{ name }}</legend>{{ row.as_p }}</fieldset>{% endfor %}
+{% if preview %}<section aria-labelledby="allocation-preview-title"><h2 id="allocation-preview-title">Replacement preview</h2><p>Total planned: {{ preview.allocated_minor|money:budget.currency }}. Unallocated base: {{ preview.unallocated_minor|money:budget.currency }}.</p>
+{% for group in preview.groups %}<p>{{ group.name|capfirst }} target {{ group.target_minor|money:budget.currency }} · unallocated {{ group.unallocated_minor|money:budget.currency }}</p>{% endfor %}
+<ul>{% for row in preview.categories %}<li>{{ row.name }}: {{ row.previous_minor|money:budget.currency }} → {{ row.planned_minor|money:budget.currency }}</li>{% endfor %}</ul>
+<button class="btn btn-primary" type="submit" formaction="{% url 'money:allocation_apply' budget.pk %}">Apply allocation</button></section>{% endif %}
+<button class="btn btn-outline-primary mt-3" type="submit">Preview allocation</button>
+<a class="ms-3" href="{% url 'money:budget_detail' budget.pk %}">Cancel</a></form>
+{% endblock %}
