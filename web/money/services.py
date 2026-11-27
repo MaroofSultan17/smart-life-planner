@@ -11,7 +11,16 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
-from money.models import Budget, Category, CategoryTemplate, Expense, Income, OpeningBalance, Refund
+from money.models import (
+    BUDGET_TYPES,
+    Budget,
+    Category,
+    CategoryTemplate,
+    Expense,
+    Income,
+    OpeningBalance,
+    Refund,
+)
 from money.rules import (
     MAX_BALANCE_MINOR,
     MAX_CATEGORIES,
@@ -21,6 +30,7 @@ from money.rules import (
     amount,
     category_name,
     check_revision,
+    savings_basis_points,
     validate_date,
     validate_token,
 )
@@ -193,18 +203,27 @@ def funds_summary(owner, as_of=None, currency=None):
 
 
 @transaction.atomic
-def create_budget(*, owner, month, planned_limit_minor, save_token, currency=None):
+def create_budget(
+    *, owner, month, planned_limit_minor, save_token, currency=None, budget_type="general"
+):
     validate_date(month, "month", today=timezone.localdate(), future=True)
     validate_token(save_token)
     if month.day != 1:
         raise MoneyInputError({"month": "Choose a calendar month starting on its first day."})
     if planned_limit_minor is not None:
         amount(planned_limit_minor, "planned_limit_minor")
+    if budget_type not in dict(BUDGET_TYPES):
+        raise MoneyInputError({"budget_type": "Choose a budget type."})
     currency = selected_currency(owner, currency)
     funds = _funds(owner, currency=currency, lock=True)
     if funds is None:
         raise MoneyInputError({"month": "Set your opening funds first."})
-    fields = {"month": month, "planned_limit_minor": planned_limit_minor, "currency": currency}
+    fields = {
+        "month": month,
+        "planned_limit_minor": planned_limit_minor,
+        "currency": currency,
+        "budget_type": budget_type,
+    }
     existing = Budget.objects.filter(owner=owner, create_token=save_token).first()
     if existing is not None:
         return _same(existing, fields)
@@ -213,7 +232,8 @@ def create_budget(*, owner, month, planned_limit_minor, save_token, currency=Non
     if Budget.objects.filter(owner=owner, currency=currency, month=month).exists():
         raise MoneyConflict("You already have a budget for this month.")
     names = {}
-    for template in CategoryTemplate.objects.filter(active=True)[: MAX_CATEGORIES + 1]:
+    templates = CategoryTemplate.objects.filter(active=True, budget_type=budget_type)
+    for template in templates[: MAX_CATEGORIES + 1]:
         name, normalized = category_name(template.name)
         names[normalized] = name
     names["other"] = "Other"
@@ -352,6 +372,7 @@ def budget_summary(owner, budget, refund_page=1, *, refund_page_size=25):
     planned = sum(category.planned_minor for category in categories)
     available = _balance(opening, totals)
     net_spending = totals["spending_minor"] - totals["refunds_minor"]
+    month_funds = opening + totals["income_minor"]
     limit = budget.planned_limit_minor
     prior = Budget.objects.filter(
         owner=owner, currency=budget.currency, month__lt=budget.month
@@ -377,6 +398,13 @@ def budget_summary(owner, budget, refund_page=1, *, refund_page_size=25):
         "unallocated_minor": None if limit is None else limit - planned,
         "over_limit_minor": 0 if limit is None else max(0, planned - limit),
         "over_funds_minor": max(0, planned - available),
+        # Savings = recorded money left after this month's net spending (not a transfer).
+        "month_funds_minor": month_funds,
+        "savings_minor": available,
+        "savings_basis_points": savings_basis_points(available, month_funds),
+        "overspent_minor": max(0, -available),
+        "unplanned_minor": month_funds - planned,
+        "overspent_categories": [cat.name for cat in categories if cat.over_plan_minor],
         "prior_budget": prior,
         "opening_as_of": max(funds.start_date, budget.month - timedelta(days=1)),
     }

@@ -164,7 +164,7 @@ def test_money_report_history_stale_carry_refund_and_safe_render_failure(money_h
     report, pdf, created = generate_money_report(
         owner=user, budget_id=february.pk, source_token=token
     )
-    assert created and b"PKR 1,499.50" in pdf and b"RECORDED MONEY REPORT" in pdf
+    assert created and b"PKR 1,499.50" in pdf and b"Monthly Financial Report" in pdf
     same, _, created = generate_money_report(owner=user, budget_id=february.pk, source_token=token)
     assert same.pk == report.pk and not created
     funds = OpeningBalance.objects.get(owner=user, currency="PKR")

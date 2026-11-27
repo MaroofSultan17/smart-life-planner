@@ -35,6 +35,12 @@ def money_report_source(owner, budget_id):
             "available_minor",
             "planned_minor",
             "funds_revision",
+            "month_funds_minor",
+            "savings_minor",
+            "savings_basis_points",
+            "overspent_minor",
+            "unplanned_minor",
+            "overspent_categories",
         )
     }
     source.update(
@@ -42,6 +48,7 @@ def money_report_source(owner, budget_id):
         budget_id=budget.pk,
         revision=summary["budget"].revision,
         month=budget.month.isoformat(),
+        budget_type=budget.get_budget_type_display(),
         history_start=summary["history_start"].isoformat(),
         planned_limit_minor=summary["budget"].planned_limit_minor,
         categories=[

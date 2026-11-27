@@ -1,6 +1,7 @@
 from currency import CURRENCY_MINOR_DIGITS, parse_amount
 from django import forms
 
+from money.models import BUDGET_TYPES
 from money.rules import MAX_AMOUNT_MINOR, SOURCES
 
 
@@ -97,6 +98,11 @@ class BudgetForm(MoneyForm):
     )
     month = forms.DateField(
         input_formats=["%Y-%m"], widget=forms.DateInput(attrs={"type": "month"}, format="%Y-%m")
+    )
+    budget_type = forms.ChoiceField(
+        choices=BUDGET_TYPES,
+        initial="general",
+        help_text="Sets the starting categories. You can add, rename or remove them later.",
     )
     planned_limit_minor = AmountField(
         label="Planned spending limit (PKR)",

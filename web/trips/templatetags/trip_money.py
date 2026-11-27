@@ -1,4 +1,4 @@
-from currency import format_money
+from currency import format_money, format_percent
 from django import template
 
 register = template.Library()
@@ -7,6 +7,11 @@ register = template.Library()
 @register.filter
 def money(value, currency="PKR"):
     return format_money(value, currency)
+
+
+@register.filter
+def percent(basis_points):
+    return format_percent(basis_points)
 
 
 @register.simple_tag

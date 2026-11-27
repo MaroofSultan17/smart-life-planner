@@ -6,7 +6,7 @@ not, saves the plan and gives you a PDF. The **Monthly Budget Manager** records 
 income, category plans, expenses and refunds, shows planned against actual per category, and gives
 you a monthly PDF.
 
-Diagrams: [architecture](docs/architecture.md) · [database](docs/database.md) · [user flows](docs/flows.md)
+Diagrams: [architecture](docs/architecture.md) · [database](docs/database.md) · [user flows](docs/flows.md) · [QA test plan](docs/qa-test-plan.md)
 
 ## Problem
 
@@ -34,7 +34,11 @@ and refunds together and shows the exact remaining balance at any time.
 7. **PDF.** Preview, then Download PDF. Each saved revision gets its own report, kept in Reports.
 
 Funds now records opening money and actual Salary/Freelance/Other receipts. Budgets plans calendar
-months and category amounts without deducting cash. Staff manage catalogue prices and category
+months and category amounts without deducting cash. Each month has a budget type: **General**,
+**Home & Kitchen** or **Personal Finance**. The type picks the starting categories from the
+assignment lists; you can still add, rename or remove them. Each month shows **savings** (money
+left after net spending), the **savings percentage** of that month's funds, money not in any
+category plan, overall overspending and the categories that went over plan. Staff manage catalogue prices and category
 defaults with model permissions. Actual expenses and linked partial/full refunds now update
 funds and monthly/category totals. Dashboard is the default login destination: select a month,
 compare plans with net actuals, inspect exact totals and open recent expenses. Trips remains
@@ -43,6 +47,8 @@ needs/wants/savings targets from a base you choose; you still type every categor
 nothing is split equally. Each budget month can be previewed and downloaded as a money PDF.
 Settings holds a preferred currency (PKR, USD, EUR, GBP, AED, SAR) for new funds and budgets.
 Existing records keep their currency, histories stay separate and nothing is converted. Trips stay PKR.
+A short guided tour of the menu starts on the Dashboard the first time you log in in a browser.
+**Take the tour** in the menu starts it again.
 
 Money history starts on your chosen opening date. Receipts must be between that date and the
 current date in Asia/Karachi. Calendar months inherit earlier recorded funds; carry is never a
@@ -84,7 +90,7 @@ web/currency.py exact amount parsing and currency display
 web/templates   Django templates
 assets          SCSS, JavaScript and fonts, built by Docker
 tests           pytest suite
-docs            architecture, database and flow diagrams (Mermaid)
+docs            diagrams (Mermaid) and the manual QA test plan
 tools           check script and asset build
 ```
 
@@ -158,7 +164,9 @@ category moves, zero/negative balances, replay, ownership, CSRF and concurrent r
 owner isolation, bounded queries and chart/picker limits.
 `test_allocation.py` checks exact group targets, user-entered plans, stale/foreign rejection,
 replay and rollback. `test_money_delivery.py` covers currency preference, money PDF history,
-stale sources, multi page output and report API ownership/CSRF.
+stale sources, multi page output and report API ownership/CSRF. `test_assignment_features.py`
+covers budget types, savings and savings percentage rounding, overspending, the developer
+config (missing, corrupted, bad email, bad GitHub name) and the footer on every PDF page.
 
 ## PDF reports
 
@@ -167,7 +175,22 @@ trip details, every cost line, total, per person, budget, verdict and itinerary,
 page number on every page. Downloading the same revision again returns the same file.
 Saved reports are listed under Reports. Money PDFs work the same way from a budget month: the
 preview carries a source token, and any later change to funds, carry or refunds asks you to
-preview again instead of printing stale totals.
+preview again instead of printing stale totals. The money PDF is titled **Monthly Financial
+Report** and shows the budget type, opening, income, spending, refunds, closing balance, savings,
+savings percentage, unallocated money, overspent categories and every category's planned, actual
+and remaining amounts.
+
+### Developer configuration
+
+`config/developer.json` holds the developer name, GitHub username and a public email:
+
+```json
+{"developer_name": "Your Name", "github_username": "your-github-username", "email": "you@example.com"}
+```
+
+Every page of every PDF prints them in the footer. If the file is missing, broken or has an
+invalid email or GitHub name, PDFs still work and the developer line is left out (a warning is
+logged). Never put passwords or keys in this file.
 
 Screenshots and sample output are not included yet.
 

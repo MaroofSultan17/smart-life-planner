@@ -25,6 +25,15 @@ def amount(value, field, *, positive=False):
     return value
 
 
+def savings_basis_points(savings_minor, month_funds_minor):
+    """Savings as a share of the month's funds in basis points (1234 = 12.34%), half up."""
+    if month_funds_minor <= 0:
+        return None
+    whole, rest = divmod(abs(savings_minor) * 10_000, month_funds_minor)
+    points = whole + (2 * rest >= month_funds_minor)
+    return points if savings_minor >= 0 else -points
+
+
 def category_name(value):
     if not isinstance(value, str):
         raise MoneyInputError({"name": "Enter a category name."})

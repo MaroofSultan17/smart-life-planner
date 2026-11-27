@@ -19,6 +19,7 @@ await cp("node_modules/@fontsource-variable/source-sans-3/LICENSE", output + "/f
 await cp("assets/mark.svg", output + "/mark.svg");
 await cp("assets/admin.css", output + "/admin.css");
 await cp("assets/js/app.js", output + "/app.js");
+await cp("assets/js/tour.js", output + "/tour.js");
 for (const feature of ["trips", "dashboard"]) {
   await build({entryPoints: [`assets/js/${feature}.js`], outfile: `${output}/${feature}.js`, bundle: true, minify: true, format: "iife", target: "es2022"});
 }
