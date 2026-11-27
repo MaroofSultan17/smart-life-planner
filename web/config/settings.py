@@ -122,7 +122,8 @@ MAILERS = {
 }
 PASSWORD_RESET_ENABLED = DEBUG or bool(SMTP_HOST and DEFAULT_FROM_EMAIL and PASSWORD_RESET_ORIGIN)
 DATA_UPLOAD_MAX_MEMORY_SIZE = 65536
-DATA_UPLOAD_MAX_NUMBER_FIELDS = 20
+# Allocation posts 3 fields for each of up to 200 categories plus its own fields.
+DATA_UPLOAD_MAX_NUMBER_FIELDS = 650
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},

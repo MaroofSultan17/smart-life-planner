@@ -5,6 +5,7 @@ from unittest.mock import patch
 import pytest
 from django.contrib.auth import get_user_model
 from django.http import Http404
+from django.urls import reverse
 from money.allocation import allocation_preview, calculate_allocation
 from money.models import Category, Income
 from money.rules import MoneyConflict, MoneyInputError
@@ -95,3 +96,51 @@ def test_preview_apply_stale_ownership_replay_and_rollback(settings):
         allocation_preview(
             **dict(values, categories=[*rows[:-1], dict(rows[-1], category_id=999999)])
         )
+
+
+@pytest.mark.django_db
+def test_allocation_page_accepts_preview_for_maximum_categories(client, settings):
+    settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+    user = get_user_model().objects.create_user("allocation-page@example.com", "pw")
+    set_opening_balance(
+        owner=user,
+        amount_minor=150_000,
+        start_date=date(2026, 1, 1),
+        revision=0,
+        save_token=uuid.uuid4(),
+    )
+    budget = create_budget(
+        owner=user, month=date(2026, 1, 1), planned_limit_minor=None, save_token=uuid.uuid4()
+    )
+    Category.objects.bulk_create(
+        Category(
+            budget=budget,
+            name=f"Extra {index}",
+            normalized_name=f"extra {index}",
+            create_token=uuid.uuid4(),
+            last_save_token=uuid.uuid4(),
+        )
+        for index in range(200 - budget.categories.count())
+    )
+    client.force_login(user)
+    url = reverse("money:allocation_plan", args=[budget.pk])
+    page = client.get(url)
+    form = page.context["form"]
+    data = {
+        "base_minor": "1.00",
+        "method": "direct",
+        "revision": form.initial["revision"],
+        "funds_revision": form.initial["funds_revision"],
+        "save_token": form.initial["save_token"],
+        "categories-TOTAL_FORMS": 200,
+        "categories-INITIAL_FORMS": 200,
+        "categories-MIN_NUM_FORMS": 0,
+        "categories-MAX_NUM_FORMS": 200,
+    }
+    for index, category in enumerate(budget.categories.order_by("pk")):
+        data[f"categories-{index}-category_id"] = category.pk
+        data[f"categories-{index}-planned_minor"] = "0.01" if index == 0 else "0.00"
+        data[f"categories-{index}-group"] = ""
+    response = client.post(url, data)
+    assert response.status_code == 200
+    assert response.context["preview"]["allocated_minor"] == 1
