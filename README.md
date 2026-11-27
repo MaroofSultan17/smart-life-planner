@@ -1,8 +1,12 @@
 # Smart Life Planner
 
-A web app for planning trips inside Pakistan on a fixed budget. You enter a route, travellers,
-days and a budget. It prices the whole trip in PKR, tells you whether it fits, works out real
-alternatives when it does not, saves the plan and gives you a PDF of it.
+A web app with two modules. The **Pakistan Trip Planner** prices a whole trip in PKR from a route,
+travellers, days and a budget, tells you whether it fits, works out real alternatives when it does
+not, saves the plan and gives you a PDF. The **Monthly Budget Manager** records your actual funds,
+income, category plans, expenses and refunds, shows planned against actual per category, and gives
+you a monthly PDF.
+
+Diagrams: [architecture](docs/architecture.md) · [database](docs/database.md) · [user flows](docs/flows.md)
 
 ## Problem
 
@@ -10,6 +14,10 @@ People plan a trip from a total they have in mind, then find out late that rooms
 transport for everyone cost more. A rough guess hides the reason. This app shows each cost line,
 the exact shortage, and which change (fewer people, fewer days, another place, a cheaper choice)
 brings the trip inside the budget.
+
+Household money has the same problem. Plans live in one place and spending in another, so
+overspending shows up at the end of the month. The budget manager keeps plans, actual spending
+and refunds together and shows the exact remaining balance at any time.
 
 ## Features and workflow
 
@@ -76,6 +84,7 @@ web/currency.py exact amount parsing and currency display
 web/templates   Django templates
 assets          SCSS, JavaScript and fonts, built by Docker
 tests           pytest suite
+docs            architecture, database and flow diagrams (Mermaid)
 tools           check script and asset build
 ```
 
@@ -86,14 +95,22 @@ here: calculation (`calculations.py`), feasibility and optimisation (`optimizer.
 
 ## Python concepts, classes and collections
 
-* **Classes.** `TripRates` (frozen dataclass of prices), `Destination`, `DestinationRate`, `Trip`
-  and `Report` (Django models), `NumberedCanvas` (ReportLab canvas that writes "Page X of Y"),
-  and small exception classes such as `TripInputError`, `CostDataMissing`, `StaleTrip`.
+* **Classes.** Trips: `TripRates` (frozen dataclass of prices), `Destination`, `DestinationRate`
+  and `Trip`. Money: `OpeningBalance`, `Income`, `Budget`, `Category`, `CategoryTemplate`,
+  `Expense` and `Refund`. Reports: `Report` and `NumberedCanvas` (ReportLab canvas that writes
+  "Page X of Y"). `User` extends Django's `AbstractUser` with email login and a currency
+  preference. Small exception classes such as `TripInputError`, `CostDataMissing`,
+  `MoneyInputError` and `MoneyConflict` separate user errors from conflicts.
 * **Pure functions** for rules: `calculate_trip_estimate`, `verdict`, `find_alternatives`,
-  `parse_amount`, `format_money`. Pages, API, chart and PDF all call these; none recalculate.
-* **Collections.** Lists of cost lines and itinerary days keep their order. Dicts carry a quote
-  and map family codes to labels. A dict keyed by `(rate, travellers, days)` tuples removes
-  duplicate alternatives. `sorted` with a tuple key gives a stable ranking.
+  `calculate_allocation`, `parse_amount`, `format_money`. Pages, API, chart and PDF all call
+  these; none recalculate.
+* **collections module.** `defaultdict(int)` sums signed money movements per day when the funds
+  history is checked (`money/services.py`). `defaultdict(list)` groups price profiles by
+  destination for the catalogue API (`trips/api_views.py`). `Counter` counts price profiles per
+  destination and departure city for the admin coverage grid (`config/admin_dashboard.py`).
+* **Built in types.** Lists keep cost lines and itinerary days in order. A dict keyed by
+  `(rate, travellers, days)` tuples removes duplicate alternatives. `sorted` with a tuple key
+  gives a stable ranking. Comprehensions build table rows and API payloads.
 * **Exceptions** separate bad user input (shown on the form) from missing catalogue data
   (shown as "cost data missing", never as zero).
 * **Transactions and revisions** stop two saves from overwriting each other.

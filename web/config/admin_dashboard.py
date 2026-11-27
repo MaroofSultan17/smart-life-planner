@@ -1,4 +1,5 @@
 import json
+from collections import Counter
 from datetime import timedelta
 
 from accounts.models import User
@@ -45,10 +46,7 @@ def dashboard_callback(request, context):
     destinations = list(Destination.objects.order_by("name"))
     active = [destination for destination in destinations if destination.active]
     cities = sorted({rate.departure_city for rate in rates})
-    counts = {}
-    for rate in rates:
-        key = (rate.destination_id, rate.departure_city)
-        counts[key] = counts.get(key, 0) + 1
+    counts = Counter((rate.destination_id, rate.departure_city) for rate in rates)
     peak = max(counts.values(), default=1)
     coverage = [
         {

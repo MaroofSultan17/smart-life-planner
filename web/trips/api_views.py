@@ -1,3 +1,5 @@
+from collections import defaultdict
+
 from config.serializers import ApiErrorResponseDto
 from django.db import InterfaceError, OperationalError
 from django.shortcuts import get_object_or_404
@@ -68,11 +70,9 @@ class DestinationListView(generics.ListAPIView):
     )
     def get(self, request, *args, **kwargs):
         try:
-            self.profiles_by_destination = {}
+            self.profiles_by_destination = defaultdict(list)
             for profile in catalogue_profiles():
-                self.profiles_by_destination.setdefault(profile["destination_id"], []).append(
-                    profile
-                )
+                self.profiles_by_destination[profile["destination_id"]].append(profile)
             return super().get(request, *args, **kwargs)
         except (CatalogueUnavailable, OperationalError, InterfaceError) as exc:
             raise CatalogueApiError() from exc
